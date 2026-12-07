@@ -20,6 +20,7 @@ enum ArtBoard {
     ]
 
     static func render(to directory: URL) throws {
+        try renderMenuBarIcon(to: directory)
         for spec in specs {
             let sheet = try ArtSheet.load(named: spec.sheet, pixelsPerUnit: spec.zoom)
             let cellWidth = Int(sheet.viewBox.width * spec.zoom)
@@ -59,5 +60,41 @@ enum ArtBoard {
             try Canvas.writePNG(context.makeImage()!, to: url)
             print("wrote \(url.path)")
         }
+    }
+
+    /// The menu bar glyph, enlarged and at actual size, as it tints on light and dark bars.
+    private static func renderMenuBarIcon(to directory: URL) throws {
+        let zoom: CGFloat = 12
+        let cell = Int(MenuBarIcon.size.width * zoom)
+        let context = Canvas.context(width: cell * 2, height: cell)
+        let schemes: [(bar: CGColor, glyph: CGColor)] = [
+            (CGColor(gray: 0.92, alpha: 1), CGColor(gray: 0.1, alpha: 1)),
+            (CGColor(gray: 0.14, alpha: 1), CGColor(gray: 0.96, alpha: 1)),
+        ]
+        for (index, scheme) in schemes.enumerated() {
+            let originX = CGFloat(index * cell)
+            context.setFillColor(scheme.bar)
+            context.fill(CGRect(x: originX, y: 0, width: CGFloat(cell), height: CGFloat(cell)))
+            context.setFillColor(scheme.glyph)
+
+            // Enlarged.
+            context.saveGState()
+            context.translateBy(x: originX, y: 0)
+            context.scaleBy(x: zoom, y: zoom)
+            context.addPath(MenuBarIcon.path())
+            context.fillPath()
+            context.restoreGState()
+
+            // Actual size at 2x, tucked in the corner.
+            context.saveGState()
+            context.translateBy(x: originX + 6, y: 6)
+            context.scaleBy(x: 2, y: 2)
+            context.addPath(MenuBarIcon.path())
+            context.fillPath()
+            context.restoreGState()
+        }
+        let url = directory.appendingPathComponent("art-menubar-icon.png")
+        try Canvas.writePNG(context.makeImage()!, to: url)
+        print("wrote \(url.path)")
     }
 }

@@ -17,6 +17,8 @@ public final class CowboyNode: SKNode {
     /// How far past him the target must be before he bothers to turn around.
     private static let turnDeadZone: CGFloat = 26
     private static let getUpDuration: CGFloat = 0.62
+    /// Closest he will stand to a screen edge: just enough to keep his hat brim on screen.
+    private static let edgeMargin: CGFloat = 62
     /// How long he keeps yelling after a crack.
     private static let yellDuration: CGFloat = 1.5
 
@@ -208,7 +210,7 @@ public final class CowboyNode: SKNode {
     public func layout(bounds: CGRect, floorY: CGFloat) {
         self.floorY = floorY
         world.bounds = Self.worldBounds(bounds, floorY: floorY)
-        rootX = clamp(rootX, bounds.minX + 40, bounds.maxX - 40)
+        rootX = clamp(rootX, bounds.minX + Self.edgeMargin, max(bounds.minX + Self.edgeMargin, bounds.maxX - Self.edgeMargin))
     }
 
     // MARK: - Commands
@@ -465,7 +467,10 @@ public final class CowboyNode: SKNode {
 
         // Up he gets once he has lain still for a moment, or if he somehow never settles.
         if newCalm > 0.75 || newAge > 7 {
-            rootX = clamp(pelvis.x, world.bounds.minX + 40, world.bounds.maxX - 40)
+            rootX = clamp(
+                pelvis.x, world.bounds.minX + Self.edgeMargin,
+                max(world.bounds.minX + Self.edgeMargin, world.bounds.maxX - Self.edgeMargin)
+            )
             state = .gettingUp(elapsed: 0, from: skeleton.pose(from: points, facing: facing), fromPelvis: pelvis)
         } else {
             state = .ragdoll(calm: newCalm, age: newAge)

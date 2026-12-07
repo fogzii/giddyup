@@ -7,8 +7,14 @@ final class EffectsLayer: SKNode {
     private let pixelsPerPoint: CGFloat
     private let crackSign: (texture: SKTexture, size: CGSize)
     private let flash: (texture: SKTexture, size: CGSize)
-    /// Bubbles that track a moving speaker.
-    private var followers: [(node: SKNode, anchor: () -> CGPoint)] = []
+    /// A speech bubble that tracks its (moving) speaker.
+    private struct Follower {
+        let bubble: SKSpriteNode
+        let anchor: () -> CGPoint
+        let bounds: CGRect
+    }
+
+    private var followers: [Follower] = []
     private var signTilt: CGFloat = 1
 
     init(pixelsPerPoint: CGFloat) {
@@ -25,9 +31,17 @@ final class EffectsLayer: SKNode {
 
     /// Keeps tracked effects attached to whatever they follow. Call once per frame.
     func update() {
-        followers.removeAll { $0.node.parent == nil }
+        followers.removeAll { $0.bubble.parent == nil }
         for follower in followers {
-            follower.node.position = follower.anchor()
+            // Stay on the speaker, but never let the bubble slide off the screen: if he
+            // backs into an edge the bubble stops there and only its tail drifts off him.
+            let bubble = follower.bubble
+            let leftOverhang = bubble.size.width * bubble.anchorPoint.x
+            let rightOverhang = bubble.size.width - leftOverhang
+            let lowest = follower.bounds.minX + leftOverhang
+            var position = follower.anchor()
+            position.x = clamp(position.x, lowest, max(lowest, follower.bounds.maxX - rightOverhang))
+            bubble.position = position
         }
     }
 
@@ -126,7 +140,7 @@ final class EffectsLayer: SKNode {
         bubble.setScale(0.05)
         bubble.isHidden = true
         addChild(bubble)
-        followers.append((bubble, anchor))
+        followers.append(Follower(bubble: bubble, anchor: anchor, bounds: bounds))
 
         let popIn = SKAction.scale(to: 1.1, duration: 0.1)
         popIn.timingMode = .easeOut
