@@ -1,0 +1,193 @@
+import SpriteKit
+
+/// Short-lived comic effects: the "CRACK!" sign, impact flash, speech bubbles, dust and
+/// sweat. Each one animates itself with actions and removes itself when done.
+@MainActor
+final class EffectsLayer: SKNode {
+    private let pixelsPerPoint: CGFloat
+    private let crackSign: (texture: SKTexture, size: CGSize)
+    private let flash: (texture: SKTexture, size: CGSize)
+    /// Bubbles that track a moving speaker.
+    private var followers: [(node: SKNode, anchor: () -> CGPoint)] = []
+    private var signTilt: CGFloat = 1
+
+    init(pixelsPerPoint: CGFloat) {
+        self.pixelsPerPoint = pixelsPerPoint
+        let sign = TextArt.crackSign(pixelsPerPoint: pixelsPerPoint)
+        crackSign = (SKTexture(cgImage: sign.image), sign.size)
+        let burst = TextArt.flash(pixelsPerPoint: pixelsPerPoint)
+        flash = (SKTexture(cgImage: burst.image), burst.size)
+        super.init()
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
+
+    /// Keeps tracked effects attached to whatever they follow. Call once per frame.
+    func update() {
+        followers.removeAll { $0.node.parent == nil }
+        for follower in followers {
+            follower.node.position = follower.anchor()
+        }
+    }
+
+    // MARK: - Whip crack
+
+    /// The whip has landed at `point`: a flash on the spot and the sign popping up beside it.
+    /// `away` is the direction (-1 or +1) pointing away from whoever swung the whip; the
+    /// sign goes on that side so it stays clear of him and his speech bubble.
+    func crack(at point: CGPoint, away: CGFloat, bounds: CGRect) {
+        // Flash right where the tip hit.
+        let spark = SKSpriteNode(texture: flash.texture, size: flash.size)
+        spark.position = point
+        spark.zPosition = 2
+        spark.zRotation = signTilt * 0.4
+        spark.setScale(0.2)
+        addChild(spark)
+        spark.run(.sequence([
+            .scale(to: 0.8, duration: 0.05),
+            .group([.scale(to: 0.55, duration: 0.14), .fadeOut(withDuration: 0.14)]),
+            .removeFromParent(),
+        ]))
+
+        // Speed lines shooting outward.
+        for index in 0..<7 {
+            let angle = CGFloat(index) / 7 * 2 * .pi + 0.35
+            let direction = CGPoint(angle: angle)
+            let streak = SKSpriteNode(texture: Textures.bar)
+            streak.color = SKColor(hex: 0xFFE9A8)
+            streak.colorBlendFactor = 1
+            streak.size = CGSize(width: 16, height: 3.4)
+            streak.zRotation = angle
+            streak.position = point + direction * 22
+            streak.zPosition = 1
+            addChild(streak)
+            let travel = direction * 34
+            let fly = SKAction.moveBy(x: travel.x, y: travel.y, duration: 0.2)
+            fly.timingMode = .easeOut
+            streak.run(.sequence([
+                .group([fly, .sequence([.wait(forDuration: 0.08), .fadeOut(withDuration: 0.12)])]),
+                .removeFromParent(),
+            ]))
+        }
+
+        // The sign: up and to the far side of the victim, kept on screen, and tilted a
+        // different way each time.
+        signTilt = -signTilt
+        let half = CGSize(width: crackSign.size.width / 2, height: crackSign.size.height / 2)
+        let sign = SKSpriteNode(texture: crackSign.texture, size: crackSign.size)
+        sign.position = CGPoint(
+            x: clamp(point.x + away * 66, bounds.minX + half.width, max(bounds.minX + half.width, bounds.maxX - half.width)),
+            y: min(point.y + 96, bounds.maxY - half.height)
+        )
+        sign.zPosition = 3
+        sign.zRotation = signTilt * degrees(5)
+        sign.setScale(0.15)
+        addChild(sign)
+
+        let popIn = SKAction.scale(to: 1.06, duration: 0.09)
+        popIn.timingMode = .easeOut
+        let settle = SKAction.scale(to: 0.92, duration: 0.07)
+        let rattle = SKAction.sequence([
+            .rotate(byAngle: degrees(3.5), duration: 0.035),
+            .rotate(byAngle: degrees(-7), duration: 0.07),
+            .rotate(byAngle: degrees(3.5), duration: 0.035),
+        ])
+        let leave = SKAction.group([
+            .scale(to: 1.04, duration: 0.2),
+            .fadeOut(withDuration: 0.2),
+            .moveBy(x: 0, y: 14, duration: 0.2),
+        ])
+        sign.run(.sequence([popIn, settle, rattle, .wait(forDuration: 0.45), leave, .removeFromParent()]))
+    }
+
+    // MARK: - Speech
+
+    /// A speech bubble over the speaker's head. Its tail stays on `anchor` (a moving
+    /// point) for as long as it is up. `delay` holds it back, so a line can land a beat
+    /// after the action it comments on.
+    func say(_ text: String, anchor: @escaping () -> CGPoint, facing: Facing, bounds: CGRect, delay: TimeInterval = 0) {
+        // Centred over the speaker but nudged behind him, leaving the space in front,
+        // where the action is, clear. Slid back on screen if it would hang off an edge.
+        let measure = TextArt.bubble(text, maxTextWidth: 230, tailOffset: 0, tailLean: 0, pixelsPerPoint: 1)
+        let width = measure.size.width
+        let tip = anchor()
+        let preferredLeft = tip.x - width / 2 - facing.sign * 26
+        let left = clamp(preferredLeft, bounds.minX + 6, max(bounds.minX + 6, bounds.maxX - 6 - width))
+
+        let art = TextArt.bubble(
+            text, maxTextWidth: 230, tailOffset: tip.x - left - 5, tailLean: -facing.sign * 12,
+            pixelsPerPoint: pixelsPerPoint
+        )
+        let bubble = SKSpriteNode(texture: SKTexture(cgImage: art.image), size: art.size)
+        bubble.anchorPoint = art.tailAnchor
+        bubble.position = tip
+        bubble.zPosition = 4
+        bubble.setScale(0.05)
+        bubble.isHidden = true
+        addChild(bubble)
+        followers.append((bubble, anchor))
+
+        let popIn = SKAction.scale(to: 1.1, duration: 0.1)
+        popIn.timingMode = .easeOut
+        let wobble = SKAction.sequence([
+            .rotate(toAngle: facing.sign * degrees(-2.5), duration: 0.09),
+            .rotate(toAngle: facing.sign * degrees(1.5), duration: 0.12),
+            .rotate(toAngle: 0, duration: 0.1),
+        ])
+        let popOut = SKAction.scale(to: 0.05, duration: 0.1)
+        popOut.timingMode = .easeIn
+        bubble.run(.sequence([
+            .wait(forDuration: delay), .unhide(),
+            popIn, .scale(to: 1, duration: 0.06), wobble, .wait(forDuration: 1.05),
+            popOut, .removeFromParent(),
+        ]))
+    }
+
+    // MARK: - Dust and sweat
+
+    /// A puff of dust kicked up from the floor. `strength` is roughly 0 to 1.
+    func dust(at point: CGPoint, strength: CGFloat) {
+        let count = 5 + Int(strength * 4)
+        for index in 0..<count {
+            let spread = CGFloat(index) / CGFloat(max(count - 1, 1)) * 2 - 1
+            let puff = SKSpriteNode(texture: Textures.disc)
+            puff.color = SKColor(hex: 0xD9CBB3)
+            puff.colorBlendFactor = 1
+            puff.alpha = 0.75
+            let side = 7 + strength * 6
+            puff.size = CGSize(width: side, height: side)
+            puff.position = CGPoint(x: point.x + spread * 10, y: point.y + 4)
+            puff.zPosition = 0
+            addChild(puff)
+            let drift = SKAction.moveBy(
+                x: spread * (26 + strength * 30), y: 10 + (1 - abs(spread)) * (12 + strength * 16), duration: 0.42
+            )
+            drift.timingMode = .easeOut
+            puff.run(.sequence([
+                .group([drift, .scale(to: 1.9, duration: 0.42), .fadeOut(withDuration: 0.42)]),
+                .removeFromParent(),
+            ]))
+        }
+    }
+
+    /// A bead of sweat flung off a runner. `direction` is which way they are running.
+    func sweat(at point: CGPoint, direction: CGFloat) {
+        let drop = SKSpriteNode(texture: Textures.disc)
+        drop.color = SKColor(hex: 0x9EDCFF)
+        drop.colorBlendFactor = 1
+        drop.size = CGSize(width: 6, height: 7.5)
+        drop.position = point
+        drop.zPosition = 1
+        addChild(drop)
+        let rise = SKAction.moveBy(x: -direction * 16, y: 20, duration: 0.18)
+        rise.timingMode = .easeOut
+        let fall = SKAction.moveBy(x: -direction * 12, y: -26, duration: 0.24)
+        fall.timingMode = .easeIn
+        drop.run(.sequence([
+            rise,
+            .group([fall, .fadeOut(withDuration: 0.24)]),
+            .removeFromParent(),
+        ]))
+    }
+}

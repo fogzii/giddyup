@@ -1,0 +1,153 @@
+import CoreGraphics
+import Testing
+@testable import GiddyupKit
+
+/// End-to-end checks of the stage, driven the way the app drives it: pointer input in,
+/// frames stepped at 60 Hz, events and positions out.
+@MainActor
+@Suite struct StageSceneTests {
+    static let size = CGSize(width: 760, height: 520)
+    static let floorY: CGFloat = 36
+    static let frame: CGFloat = 1.0 / 60.0
+
+    private func makeScene(seed: UInt64 = 7) throws -> StageScene {
+        try StageScene(size: Self.size, floorY: Self.floorY, pixelsPerPoint: 1, seed: seed)
+    }
+
+    /// Steps the scene for `seconds`, calling `each` before every frame with the time so far.
+    private func run(_ scene: StageScene, for seconds: CGFloat, from start: CGFloat = 0, each: (CGFloat) -> Void = { _ in }) {
+        var time = start
+        while time < start + seconds {
+            each(time)
+            scene.advance(by: Self.frame)
+            time += Self.frame
+        }
+    }
+
+    /// Picks the cowboy up by the head, carries him to `hold`, and lets go.
+    private func carry(_ scene: StageScene, to hold: CGPoint, over seconds: CGFloat = 0.8) {
+        let start = scene.cowboyHeadPosition
+        scene.pointerDown(at: start)
+        run(scene, for: seconds) { time in
+            scene.pointerMoved(to: lerp(start, hold, Ease.smooth(time / seconds)))
+        }
+        // Hold still for a moment so he is released at rest rather than thrown.
+        run(scene, for: 0.4) { _ in scene.pointerMoved(to: hold) }
+        scene.pointerUp(at: hold)
+    }
+
+    @Test func clickCracksTheWhipOnce() throws {
+        let scene = try makeScene()
+        var cracks = 0
+        var yelps = 0
+        scene.onEvent = { event in
+            switch event {
+            case .crack: cracks += 1
+            case .yelp: yelps += 1
+            default: break
+            }
+        }
+        run(scene, for: 0.3)
+        let head = scene.cowboyHeadPosition
+        scene.pointerDown(at: head)
+        scene.pointerUp(at: head)
+        run(scene, for: 2)
+        #expect(cracks == 1)
+        #expect(yelps == 1)
+    }
+
+    @Test func crackLandsOnClawdWhereverItIs() throws {
+        // A wide stage puts Clawd far outside the lash's natural reach.
+        let scene = try StageScene(size: CGSize(width: 1600, height: 400), floorY: 36, pixelsPerPoint: 1, seed: 3)
+        var hit: CGPoint?
+        scene.onEvent = { event in
+            if case .crack(let point) = event { hit = point }
+        }
+        run(scene, for: 0.2)
+        let clawdBefore = scene.clawdPosition
+        scene.crackWhip()
+        run(scene, for: 1)
+        let point = try #require(hit)
+        // Clawd only walks a few points in the time a crack takes.
+        #expect(abs(point.x - clawdBefore.x) < 40)
+        #expect(point.y > Self.floorY)
+    }
+
+    @Test func clickingEmptySpaceDoesNothing() throws {
+        let scene = try makeScene()
+        var events = 0
+        scene.onEvent = { _ in events += 1 }
+        let nowhere = CGPoint(x: 20, y: 480)
+        #expect(!scene.wantsPointer(at: nowhere))
+        scene.pointerDown(at: nowhere)
+        scene.pointerUp(at: nowhere)
+        run(scene, for: 1)
+        #expect(events == 0)
+    }
+
+    @Test func droppedCowboyFallsLandsAndGetsBackUp() throws {
+        let scene = try makeScene()
+        var thuds = 0
+        scene.onEvent = { event in
+            if case .thud = event { thuds += 1 }
+        }
+        let standingHeight = scene.cowboyHeadPosition.y
+        carry(scene, to: CGPoint(x: 400, y: 440))
+        #expect(!scene.isCowboyStanding)
+
+        // Once he has hit the floor he must stay down: nothing may fling him back up.
+        run(scene, for: 0.8)
+        var highestAfterLanding: CGFloat = 0
+        run(scene, for: 4) { _ in
+            highestAfterLanding = max(highestAfterLanding, scene.cowboyHeadPosition.y)
+        }
+        #expect(highestAfterLanding < standingHeight + 60)
+        #expect(thuds >= 1)
+        #expect(scene.isCowboyStanding)
+        #expect(abs(scene.cowboyHeadPosition.y - standingHeight) < 6)
+    }
+
+    @Test func ragdollAlwaysSettles() throws {
+        // Throw him around in several different ways; he must end up on his feet each time.
+        for seed in UInt64(1)...6 {
+            let scene = try makeScene(seed: seed)
+            var random = SeededRandom(seed: seed)
+            let start = scene.cowboyHeadPosition
+            scene.pointerDown(at: start)
+            run(scene, for: 0.6) { _ in
+                scene.pointerMoved(to: CGPoint(
+                    x: CGFloat.random(in: 60...700, using: &random),
+                    y: CGFloat.random(in: 120...500, using: &random)
+                ))
+            }
+            scene.pointerUp(at: CGPoint(x: 380, y: 300))
+            run(scene, for: 9)
+            #expect(scene.isCowboyStanding, "seed \(seed) never got back up")
+            #expect(scene.cowboyHeadPosition.y < Self.floorY + 220, "seed \(seed) ended up in the air")
+        }
+    }
+
+    @Test func crackRequestedMidAirHappensAfterHeGetsUp() throws {
+        let scene = try makeScene()
+        var cracks = 0
+        scene.onEvent = { event in
+            if case .crack = event { cracks += 1 }
+        }
+        carry(scene, to: CGPoint(x: 400, y: 440))
+        scene.crackWhip()
+        run(scene, for: 0.5)
+        #expect(cracks == 0)
+        run(scene, for: 6)
+        #expect(cracks == 1)
+    }
+
+    @Test func charactersStayOnTheStage() throws {
+        let scene = try makeScene(seed: 11)
+        run(scene, for: 30) { time in
+            // Crack every few seconds to send Clawd sprinting at the walls.
+            if Int(time * 60) % 200 == 0 { scene.crackWhip() }
+            let clawd = scene.clawdPosition
+            #expect(clawd.x > 0 && clawd.x < Self.size.width)
+        }
+    }
+}

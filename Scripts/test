@@ -1,0 +1,22 @@
+#!/bin/bash
+# Runs the test suite.
+#
+# With full Xcode installed, plain `swift test` works. With only the Command Line
+# Tools, SwiftPM does not look where Swift Testing lives, so point it there.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+developer_dir="$(xcode-select -p)"
+if [[ "$developer_dir" == *CommandLineTools* ]]; then
+    frameworks="$developer_dir/Library/Developer/Frameworks"
+    libraries="$developer_dir/Library/Developer/usr/lib"
+    plugins="$developer_dir/usr/lib/swift/host/plugins/testing"
+    exec swift test \
+        -Xswiftc -F -Xswiftc "$frameworks" \
+        -Xswiftc -plugin-path -Xswiftc "$plugins" \
+        -Xlinker -F -Xlinker "$frameworks" \
+        -Xlinker -rpath -Xlinker "$frameworks" \
+        -Xlinker -rpath -Xlinker "$libraries" \
+        "$@"
+fi
+exec swift test "$@"

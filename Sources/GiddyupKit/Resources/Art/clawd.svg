@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 13">
+  <!--
+    Clawd, the Claude Code mascot, on its native pixel grid (1 unit = 1 pixel).
+    Proportions follow the terminal sprite: a 12x8 body, 1x2 eyes two pixels in
+    from each side, 2x2 arms halfway down and four 1-pixel legs.
+    Every top-level group is a separately animated part; legs sit behind the body
+    so a lifted leg slides up out of sight.
+  -->
+  <g id="leg2"><rect x="6" y="8" width="1" height="4" fill="#B35A3F"/></g>
+  <g id="leg4"><rect x="13" y="8" width="1" height="4" fill="#B35A3F"/></g>
+  <g id="leg1">
+    <rect x="4" y="8" width="1" height="4" fill="#D77757"/>
+    <rect x="4" y="11.5" width="1" height="0.5" fill="#BD6046"/>
+  </g>
+  <g id="leg3">
+    <rect x="11" y="8" width="1" height="4" fill="#D77757"/>
+    <rect x="11" y="11.5" width="1" height="0.5" fill="#BD6046"/>
+  </g>
+
+  <g id="armL">
+    <rect x="1" y="5" width="2.5" height="2" fill="#D77757"/>
+    <rect x="1" y="5" width="2" height="0.5" fill="#E8937A"/>
+    <rect x="1" y="6.5" width="2" height="0.5" fill="#BD6046"/>
+  </g>
+  <g id="armR">
+    <rect x="14.5" y="5" width="2.5" height="2" fill="#D77757"/>
+    <rect x="15" y="5" width="2" height="0.5" fill="#E8937A"/>
+    <rect x="15" y="6.5" width="2" height="0.5" fill="#BD6046"/>
+  </g>
+
+  <g id="body">
+    <rect x="3" y="1" width="12" height="8" fill="#D77757"/>
+    <rect x="3" y="1" width="12" height="0.5" fill="#EBA088"/>
+    <rect x="3" y="1.5" width="12" height="0.5" fill="#E1876B"/>
+    <rect x="3" y="8" width="12" height="0.5" fill="#C96A4D"/>
+    <rect x="3" y="8.5" width="12" height="0.5" fill="#B35A3F"/>
+  </g>
+
+  <g id="eyesOpen">
+    <rect x="5" y="3" width="1" height="2" fill="#1B1210"/>
+    <rect x="12" y="3" width="1" height="2" fill="#1B1210"/>
+    <rect x="5" y="3" width="0.5" height="0.5" fill="#FFF4EC"/>
+    <rect x="12" y="3" width="0.5" height="0.5" fill="#FFF4EC"/>
+  </g>
+  <g id="eyesBlink" display="none">
+    <rect x="4.5" y="4" width="2" height="0.5" fill="#1B1210"/>
+    <rect x="11.5" y="4" width="2" height="0.5" fill="#1B1210"/>
+  </g>
+  <g id="eyesHurt" display="none">
+    <!-- > < scrunched shut, stair-stepped on the half-pixel grid -->
+    <rect x="4.5" y="2.5" width="0.5" height="0.5" fill="#1B1210"/>
+    <rect x="5" y="3" width="0.5" height="0.5" fill="#1B1210"/>
+    <rect x="5.5" y="3.5" width="0.5" height="0.5" fill="#1B1210"/>
+    <rect x="6" y="4" width="0.5" height="0.5" fill="#1B1210"/>
+    <rect x="5.5" y="4.5" width="0.5" height="0.5" fill="#1B1210"/>
+    <rect x="5" y="5" width="0.5" height="0.5" fill="#1B1210"/>
+    <rect x="4.5" y="5.5" width="0.5" height="0.5" fill="#1B1210"/>
+    <rect x="13" y="2.5" width="0.5" height="0.5" fill="#1B1210"/>
+    <rect x="12.5" y="3" width="0.5" height="0.5" fill="#1B1210"/>
+    <rect x="12" y="3.5" width="0.5" height="0.5" fill="#1B1210"/>
+    <rect x="11.5" y="4" width="0.5" height="0.5" fill="#1B1210"/>
+    <rect x="12" y="4.5" width="0.5" height="0.5" fill="#1B1210"/>
+    <rect x="12.5" y="5" width="0.5" height="0.5" fill="#1B1210"/>
+    <rect x="13" y="5.5" width="0.5" height="0.5" fill="#1B1210"/>
+  </g>
+  <g id="eyesWide" display="none">
+    <!-- startled: tall eyes with a big glint -->
+    <rect x="4.5" y="2.5" width="1.5" height="3" fill="#1B1210"/>
+    <rect x="12" y="2.5" width="1.5" height="3" fill="#1B1210"/>
+    <rect x="4.5" y="2.5" width="1" height="1" fill="#FFF4EC"/>
+    <rect x="12" y="2.5" width="1" height="1" fill="#FFF4EC"/>
+  </g>
+
+  <g id="rig" display="none">
+    <circle id="ground" cx="9" cy="12" r="0.3"/>
+    <circle id="center" cx="9" cy="5" r="0.3"/>
+    <circle id="top" cx="9" cy="1" r="0.3"/>
+  </g>
+</svg>

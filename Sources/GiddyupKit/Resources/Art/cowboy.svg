@@ -1,0 +1,236 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 300">
+  <!--
+    The cowboy, drawn assembled in his rest pose, facing right. Ground is y=280.
+    Every top-level group is one cut-out puppet piece, in back-to-front order.
+    Limbs end in round caps centred on their joints so they can swing without gaps.
+    The "rig" group at the bottom marks the joints; the app reads both from this file.
+  -->
+  <defs>
+    <clipPath id="torsoClip">
+      <path d="M100 158 C100 149 107 145 117 145 L127 145 C137 145 143 150 144 159 C146 174 147 188 146 201 C146 215 138 226 122 226 C106 226 97 217 97 203 C96 188 98 173 100 158 Z"/>
+    </clipPath>
+    <clipPath id="headClip">
+      <path d="M90 119 C90 101 104 91 124 91 C144 91 158 101 158 119 C158 133 154 145 142 151 C132 155 112 155 102 149 C94 143 90 133 90 119 Z"/>
+    </clipPath>
+    <clipPath id="crownClip">
+      <path d="M97 97 C95 76 98 58 106 52 C112 48 119 50 124 55 C129 50 137 48 143 52 C151 58 153 76 151 97 Z"/>
+    </clipPath>
+    <clipPath id="yellMouthClip">
+      <path d="M133 146 C133 157 139 162.5 146.5 162 C153.5 161.5 157.5 155.5 157 146 Z"/>
+    </clipPath>
+  </defs>
+
+  <!-- ===== far arm (hidden behind the body at rest) ===== -->
+  <g id="upperArmB">
+    <path d="M120 160 L122 187" fill="none" stroke="#2a1810" stroke-width="20" stroke-linecap="round"/>
+    <path d="M120 160 L122 187" fill="none" stroke="#cdbf9c" stroke-width="13.6" stroke-linecap="round"/>
+  </g>
+  <g id="forearmB">
+    <path d="M122 187 L123.6 205" fill="none" stroke="#2a1810" stroke-width="19" stroke-linecap="round"/>
+    <path d="M122 187 L123.6 205" fill="none" stroke="#cdbf9c" stroke-width="12.6" stroke-linecap="round"/>
+    <circle cx="124" cy="210" r="8.5" fill="#a87a40" stroke="#2a1810" stroke-width="3.2"/>
+    <path d="M116.5 203.6 L130.6 202.4" fill="none" stroke="#2a1810" stroke-width="6.4" stroke-linecap="round"/>
+    <path d="M116.5 203.6 L130.6 202.4" fill="none" stroke="#b7a983" stroke-width="3" stroke-linecap="round"/>
+  </g>
+
+  <!-- ===== far leg ===== -->
+  <g id="thighB">
+    <path d="M120 208 L113 244" fill="none" stroke="#2a1810" stroke-width="27" stroke-linecap="round"/>
+    <path d="M120 208 L113 244" fill="none" stroke="#33507f" stroke-width="20.6" stroke-linecap="round"/>
+  </g>
+  <g id="shinB">
+    <path d="M113 244 L110.5 258" fill="none" stroke="#2a1810" stroke-width="24" stroke-linecap="round"/>
+    <path d="M113 244 L110.5 258" fill="none" stroke="#33507f" stroke-width="17.6" stroke-linecap="round"/>
+    <path d="M119.5 271 L112.5 272.5" transform="translate(-22 0)" fill="none" stroke="#2a1810" stroke-width="3.8" stroke-linecap="round"/>
+    <circle cx="89" cy="273" r="3.4" fill="#cfa33a" stroke="#2a1810" stroke-width="1.6"/>
+    <path d="M99 256 L118 255 L118.5 265 C126 266 136 271 137 277 L137 280 L98 280 L97.5 268 C98 263 99 259 99 256 Z" fill="#5a3219" stroke="#2a1810" stroke-width="3.2" stroke-linejoin="round"/>
+    <path d="M98 276.8 L137 276.8 L137 280 L98 280 Z" fill="#2a1810"/>
+    <rect x="97.5" y="274" width="9.5" height="6" rx="1" fill="#2a1810"/>
+    <path d="M99.5 258.5 Q109 263.5 118 257.5" fill="none" stroke="#8a5a30" stroke-width="2" stroke-linecap="round"/>
+  </g>
+
+  <!-- ===== near leg ===== -->
+  <g id="thighF">
+    <path d="M120 208 L128 244" fill="none" stroke="#2a1810" stroke-width="27" stroke-linecap="round"/>
+    <path d="M120 208 L128 244" fill="none" stroke="#40629b" stroke-width="20.6" stroke-linecap="round"/>
+    <path d="M127 216 L133.5 242" fill="none" stroke="#5b7fb8" stroke-width="2.6" stroke-linecap="round" opacity="0.8"/>
+  </g>
+  <g id="shinF">
+    <path d="M128 244 L130 258" fill="none" stroke="#2a1810" stroke-width="24" stroke-linecap="round"/>
+    <path d="M128 244 L130 258" fill="none" stroke="#40629b" stroke-width="17.6" stroke-linecap="round"/>
+    <path d="M119.5 271 L112.5 272.5" fill="none" stroke="#2a1810" stroke-width="3.8" stroke-linecap="round"/>
+    <circle cx="111" cy="273" r="3.6" fill="#f2c94c" stroke="#2a1810" stroke-width="1.6"/>
+    <circle cx="111" cy="273" r="1" fill="#2a1810"/>
+    <path d="M121 256 L140 255 L140.5 265 C148 266 158 271 159 277 L159 280 L120 280 L119.5 268 C120 263 121 259 121 256 Z" fill="#74431f" stroke="#2a1810" stroke-width="3.2" stroke-linejoin="round"/>
+    <path d="M120 276.8 L159 276.8 L159 280 L120 280 Z" fill="#2a1810"/>
+    <rect x="119.5" y="274" width="9.5" height="6" rx="1" fill="#2a1810"/>
+    <path d="M121.5 258.5 Q131 263.5 140 257.5" fill="none" stroke="#b47a40" stroke-width="2" stroke-linecap="round"/>
+    <path d="M146 268.5 Q152 270.5 155 275" fill="none" stroke="#98612f" stroke-width="2" stroke-linecap="round"/>
+    <path d="M126 262 Q130 268 127.5 273" fill="none" stroke="#5a3219" stroke-width="1.8" stroke-linecap="round"/>
+  </g>
+
+  <!-- ===== torso: vest, star, belt, bandana ===== -->
+  <g id="torso">
+    <path d="M100 158 C100 149 107 145 117 145 L127 145 C137 145 143 150 144 159 C146 174 147 188 146 201 C146 215 138 226 122 226 C106 226 97 217 97 203 C96 188 98 173 100 158 Z" fill="#8b5431"/>
+    <g clip-path="url(#torsoClip)">
+      <path d="M90 140 L106 140 C102 165 101 185 103 200 L90 200 Z" fill="#6e3f23"/>
+      <path d="M139.5 146 C142 165 143 185 141.5 200 L150 200 L150 146 Z" fill="#f1e6cc"/>
+      <path d="M139.5 146 C142 165 143 185 141.5 200" fill="none" stroke="#2a1810" stroke-width="2.4"/>
+      <path d="M135.5 148 C138 165 139 184 137.5 199" fill="none" stroke="#b9804f" stroke-width="1.5" stroke-dasharray="3 2.6" stroke-linecap="round"/>
+      <rect x="90" y="204" width="62" height="24" fill="#40629b"/>
+      <path d="M97 214 C104 224 116 227 128 226" fill="none" stroke="#33507f" stroke-width="5" opacity="0.7"/>
+      <rect x="90" y="196" width="62" height="9.5" fill="#3a2417"/>
+      <path d="M90 196 H152 M90 205.5 H152" fill="none" stroke="#2a1810" stroke-width="2.2"/>
+      <path d="M103 200.7 H131" fill="none" stroke="#7a5236" stroke-width="1.4" stroke-dasharray="2.5 3" stroke-linecap="round"/>
+    </g>
+    <path d="M100 158 C100 149 107 145 117 145 L127 145 C137 145 143 150 144 159 C146 174 147 188 146 201 C146 215 138 226 122 226 C106 226 97 217 97 203 C96 188 98 173 100 158 Z" fill="none" stroke="#2a1810" stroke-width="3.2" stroke-linejoin="round"/>
+    <!-- belt buckle -->
+    <rect x="135.5" y="194" width="12" height="13.5" rx="2.6" fill="#f2c94c" stroke="#2a1810" stroke-width="2.2"/>
+    <rect x="139" y="197.6" width="5" height="6.3" rx="1.2" fill="#c99a2e"/>
+    <!-- sheriff star -->
+    <path d="M130 172 L132.1 177.6 L138.1 177.9 L133.4 181.6 L135 187.4 L130 184.1 L125 187.4 L126.6 181.6 L121.9 177.9 L127.9 177.6 Z" fill="#f2c94c" stroke="#2a1810" stroke-width="2" stroke-linejoin="round"/>
+    <circle cx="130" cy="180.6" r="1.5" fill="#c99a2e"/>
+    <!-- bandana: knot at the nape, drape at the throat -->
+    <path d="M100 152 L90 158.5 L94.5 162.5 Z" fill="#a3271f" stroke="#2a1810" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M100.5 153 L96 166 L102 165.5 Z" fill="#a3271f" stroke="#2a1810" stroke-width="2" stroke-linejoin="round"/>
+    <circle cx="100.5" cy="153" r="3.6" fill="#cf3a2e" stroke="#2a1810" stroke-width="2"/>
+    <path d="M119 148 L147 149 C148.5 157 146 165 140.5 172.5 C132 167 124 159 119 148 Z" fill="#cf3a2e" stroke="#2a1810" stroke-width="2.6" stroke-linejoin="round"/>
+    <path d="M121.5 150.5 C126 159 132.5 165.5 139.6 170.4 C137 163 131 156 126.5 150.6 Z" fill="#a3271f" opacity="0.75"/>
+    <circle cx="138.5" cy="157.5" r="1.5" fill="#fde9d9"/>
+    <circle cx="143" cy="162.5" r="1.3" fill="#fde9d9"/>
+    <circle cx="136.5" cy="163.5" r="1.2" fill="#fde9d9"/>
+  </g>
+
+  <!-- ===== head (bare), faces are separate swappable parts ===== -->
+  <g id="head">
+    <path d="M90 119 C90 101 104 91 124 91 C144 91 158 101 158 119 C158 133 154 145 142 151 C132 155 112 155 102 149 C94 143 90 133 90 119 Z" fill="#f2bf95"/>
+    <g clip-path="url(#headClip)">
+      <rect x="86" y="88" width="76" height="22" fill="#dba377"/>
+      <path d="M86 140 C96 152 116 158 140 153 L140 160 L86 160 Z" fill="#e3ae83"/>
+      <path d="M88 104 C88 124 91 137 99 146 C102 138 99 127 99 104 Z" fill="#4b2a17"/>
+      <path d="M102 100 L112 100 L112 121 C112 128 104.5 128 104.5 121 Z" fill="#4b2a17"/>
+    </g>
+    <path d="M90 119 C90 101 104 91 124 91 C144 91 158 101 158 119 C158 133 154 145 142 151 C132 155 112 155 102 149 C94 143 90 133 90 119 Z" fill="none" stroke="#2a1810" stroke-width="3.2" stroke-linejoin="round"/>
+    <ellipse cx="100" cy="127" rx="6.4" ry="8.4" fill="#f2bf95" stroke="#2a1810" stroke-width="2.6"/>
+    <path d="M98 123.5 C101.5 124.5 102.5 128 100.5 131" fill="none" stroke="#c98d62" stroke-width="1.8" stroke-linecap="round"/>
+    <circle cx="149" cy="128" r="8.4" fill="#eda888"/>
+    <path d="M146.5 119.8 C153.5 118.5 158.5 123.5 157.6 129.5 C156.8 135 151 138 145.5 135.8" fill="none" stroke="#2a1810" stroke-width="2.6" stroke-linecap="round"/>
+    <ellipse cx="151.6" cy="124.6" rx="2.2" ry="1.5" fill="#fbd9c4"/>
+  </g>
+
+  <g id="faceNeutral">
+    <ellipse cx="132" cy="117" rx="6" ry="5.2" fill="#fffaf2" stroke="#2a1810" stroke-width="2"/>
+    <circle cx="133.8" cy="117.6" r="2.9" fill="#2a1810"/>
+    <circle cx="134.8" cy="116.5" r="0.9" fill="#fffaf2"/>
+    <path d="M125.4 114.4 L138.8 115.2" fill="none" stroke="#2a1810" stroke-width="3.2" stroke-linecap="round"/>
+    <ellipse cx="154.2" cy="116.6" rx="3.4" ry="4.6" fill="#fffaf2" stroke="#2a1810" stroke-width="2"/>
+    <circle cx="155" cy="117.4" r="2.2" fill="#2a1810"/>
+    <path d="M150.6 114.4 L157.8 114" fill="none" stroke="#2a1810" stroke-width="3" stroke-linecap="round"/>
+    <path d="M122 109.6 L139.4 112.8" fill="none" stroke="#3a2012" stroke-width="5.4" stroke-linecap="round"/>
+    <path d="M149.6 112.6 L158.4 109.8" fill="none" stroke="#3a2012" stroke-width="5" stroke-linecap="round"/>
+    <path d="M147 134 C139 131 128 135 122 143 C119 147 114 147 112 142 C112 151 122 155 132 151 C140 149 145 144 147 141 Z" fill="#4b2a17" stroke="#2a1810" stroke-width="2.6" stroke-linejoin="round"/>
+    <path d="M147 134 C153 131 160 134 163 140 C164.5 143 167 143 168 139.5 C169 147 163 151 157 148.5 C152 147 149 144 147 141 Z" fill="#4b2a17" stroke="#2a1810" stroke-width="2.6" stroke-linejoin="round"/>
+    <path d="M127 142.5 Q134 138.6 142 139.4" fill="none" stroke="#7a4a2b" stroke-width="1.6" stroke-linecap="round"/>
+    <path d="M152 139 Q157 138.6 160.5 142" fill="none" stroke="#7a4a2b" stroke-width="1.6" stroke-linecap="round"/>
+  </g>
+
+  <g id="faceYell" display="none">
+    <!-- dropped jaw and open mouth -->
+    <path d="M129 145 C128 159 136 168 147 167 C157 166 162 157 160.5 145 Z" fill="#f2bf95"/>
+    <path d="M129 145 C128 159 136 168 147 167 C157 166 162 157 160.5 145" fill="none" stroke="#2a1810" stroke-width="3.2" stroke-linecap="round"/>
+    <path d="M133 146 C133 157 139 162.5 146.5 162 C153.5 161.5 157.5 155.5 157 146 Z" fill="#5c1712"/>
+    <g clip-path="url(#yellMouthClip)">
+      <ellipse cx="146" cy="160.5" rx="7.5" ry="4.6" fill="#e2665c"/>
+      <rect x="133" y="145" width="25" height="5.2" fill="#fff8ee"/>
+    </g>
+    <path d="M133 146 C133 157 139 162.5 146.5 162 C153.5 161.5 157.5 155.5 157 146" fill="none" stroke="#2a1810" stroke-width="2.4" stroke-linecap="round"/>
+    <ellipse cx="132" cy="116.8" rx="6.6" ry="6.4" fill="#fffaf2" stroke="#2a1810" stroke-width="2"/>
+    <circle cx="134.2" cy="117.6" r="2.3" fill="#2a1810"/>
+    <ellipse cx="154.2" cy="116.4" rx="3.6" ry="5.4" fill="#fffaf2" stroke="#2a1810" stroke-width="2"/>
+    <circle cx="155.2" cy="117.2" r="1.9" fill="#2a1810"/>
+    <path d="M121 106.4 L140 113.6" fill="none" stroke="#3a2012" stroke-width="5.6" stroke-linecap="round"/>
+    <path d="M149 113.4 L158.6 107.6" fill="none" stroke="#3a2012" stroke-width="5.2" stroke-linecap="round"/>
+    <g transform="translate(0 -3)">
+      <path d="M147 134 C139 130 127 132 120 139 C117 142 112 141 111 136 C109 146 120 152 131 150 C140 149 145 144 147 141 Z" fill="#4b2a17" stroke="#2a1810" stroke-width="2.6" stroke-linejoin="round"/>
+      <path d="M147 134 C153 130 161 131 165 136 C167 138.5 169.5 138 170 134.5 C172 143 165 149 158 147.6 C152 147 149 144 147 141 Z" fill="#4b2a17" stroke="#2a1810" stroke-width="2.6" stroke-linejoin="round"/>
+      <path d="M125 140 Q133 136.6 142 138.6" fill="none" stroke="#7a4a2b" stroke-width="1.6" stroke-linecap="round"/>
+      <path d="M152 138.4 Q158 137 162.5 139.6" fill="none" stroke="#7a4a2b" stroke-width="1.6" stroke-linecap="round"/>
+    </g>
+  </g>
+
+  <g id="faceDizzy" display="none">
+    <path d="M127.4 112.4 L136.6 121.6 M136.6 112.4 L127.4 121.6" fill="none" stroke="#2a1810" stroke-width="3.2" stroke-linecap="round"/>
+    <path d="M151.2 113 L157.2 120.2 M157.2 113 L151.2 120.2" fill="none" stroke="#2a1810" stroke-width="3" stroke-linecap="round"/>
+    <path d="M123 109.5 Q131 104.5 139.5 109" fill="none" stroke="#3a2012" stroke-width="5" stroke-linecap="round"/>
+    <path d="M149.6 109.6 Q154 106.6 158.6 108.6" fill="none" stroke="#3a2012" stroke-width="4.6" stroke-linecap="round"/>
+    <path d="M142.5 148 C142.5 157.5 152 157.5 152 148 Z" fill="#e2665c" stroke="#2a1810" stroke-width="2.2" stroke-linejoin="round"/>
+    <path d="M147.2 149 L147.2 153" fill="none" stroke="#b9453d" stroke-width="1.4" stroke-linecap="round"/>
+    <g transform="rotate(-7 147 138)">
+      <path d="M147 134 C139 131 128 135 122 143 C119 147 114 147 112 142 C112 151 122 155 132 151 C140 149 145 144 147 141 Z" fill="#4b2a17" stroke="#2a1810" stroke-width="2.6" stroke-linejoin="round"/>
+      <path d="M147 134 C153 131 160 134 163 140 C164.5 143 167 143 168 139.5 C169 147 163 151 157 148.5 C152 147 149 144 147 141 Z" fill="#4b2a17" stroke="#2a1810" stroke-width="2.6" stroke-linejoin="round"/>
+      <path d="M127 142.5 Q134 138.6 142 139.4" fill="none" stroke="#7a4a2b" stroke-width="1.6" stroke-linecap="round"/>
+    </g>
+  </g>
+
+  <!-- ===== hat ===== -->
+  <g id="hat">
+    <path d="M97 97 C95 76 98 58 106 52 C112 48 119 50 124 55 C129 50 137 48 143 52 C151 58 153 76 151 97 Z" fill="#d2a063"/>
+    <g clip-path="url(#crownClip)">
+      <path d="M94 98 C92 76 96 58 106 50 C102 62 103 80 106 98 Z" fill="#b07a42"/>
+      <path d="M93 80.5 Q124 88 155 80.5 L155 99 L93 99 Z" fill="#7d2b22"/>
+      <path d="M93 80.5 Q124 88 155 80.5" fill="none" stroke="#2a1810" stroke-width="2.2"/>
+      <path d="M93 84.5 Q124 92 155 84.5" fill="none" stroke="#a84236" stroke-width="1.6"/>
+    </g>
+    <path d="M140 56.5 C145.5 62 147.6 71 147 78" fill="none" stroke="#e8c38e" stroke-width="3" stroke-linecap="round"/>
+    <path d="M124 55 C123 61 124 67 125.6 72" fill="none" stroke="#2a1810" stroke-width="2.2" stroke-linecap="round"/>
+    <path d="M97 97 C95 76 98 58 106 52 C112 48 119 50 124 55 C129 50 137 48 143 52 C151 58 153 76 151 97" fill="none" stroke="#2a1810" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+    <circle cx="112" cy="88.4" r="3.2" fill="#f2c94c" stroke="#2a1810" stroke-width="1.6"/>
+    <path d="M58 92 C60 83 80 87 96 91 C112 95 140 95 156 91 C170 87 188 80 192 89 C191 99 160 106 124 106 C92 106 62 102 58 92 Z" fill="#d2a063"/>
+    <path d="M60.5 94.5 C78 102.5 104 106 124 106 C152 106 181 100.5 191 91.5 C187 96.5 162 100.5 124 101 C96 101 73 98.5 60.5 94.5 Z" fill="#b07a42"/>
+    <path d="M102 94.6 C116 97.6 134 97.6 148 94.6" fill="none" stroke="#e8c38e" stroke-width="2" stroke-linecap="round"/>
+    <path d="M58 92 C60 83 80 87 96 91 C112 95 140 95 156 91 C170 87 188 80 192 89 C191 99 160 106 124 106 C92 106 62 102 58 92 Z" fill="none" stroke="#2a1810" stroke-width="3.2" stroke-linejoin="round"/>
+  </g>
+
+  <!-- ===== whip handle, gripped by the near hand ===== -->
+  <g id="whipHandle">
+    <path d="M118.5 204.6 L158.1 194" fill="none" stroke="#2a1810" stroke-width="9.6" stroke-linecap="round"/>
+    <path d="M118.5 204.6 L158.1 194" fill="none" stroke="#5a351f" stroke-width="5.4" stroke-linecap="round"/>
+    <path d="M143.2 195.3 L144.6 200.6 M147.4 194.2 L148.8 199.5 M151.6 193.1 L153 198.4" fill="none" stroke="#a9773f" stroke-width="1.7" stroke-linecap="round"/>
+    <circle cx="118.5" cy="204.6" r="4.8" fill="#a9773f" stroke="#2a1810" stroke-width="2.2"/>
+    <circle cx="158.1" cy="194" r="3.3" fill="#cfc8ba" stroke="#2a1810" stroke-width="1.8"/>
+  </g>
+
+  <!-- ===== near arm (the whip arm) ===== -->
+  <g id="upperArmF">
+    <path d="M120 160 L110 188" fill="none" stroke="#2a1810" stroke-width="22" stroke-linecap="round"/>
+    <path d="M120 160 L110 188" fill="none" stroke="#f1e6cc" stroke-width="15.6" stroke-linecap="round"/>
+    <path d="M114.4 162 L105.6 186.5" fill="none" stroke="#d9cba9" stroke-width="3.4" stroke-linecap="round"/>
+  </g>
+  <g id="forearmF">
+    <path d="M110 188 L126.5 197.8" fill="none" stroke="#2a1810" stroke-width="20" stroke-linecap="round"/>
+    <path d="M110 188 L126.5 197.8" fill="none" stroke="#f1e6cc" stroke-width="13.6" stroke-linecap="round"/>
+    <path d="M108 192.6 L121.5 200.4" fill="none" stroke="#d9cba9" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="132" cy="201" r="9.5" fill="#c99757" stroke="#2a1810" stroke-width="3.2"/>
+    <path d="M137.4 196.4 Q140 198.4 138.6 201.4 M136.6 203 Q138.4 205.4 136 207.6" fill="none" stroke="#8c6230" stroke-width="1.6" stroke-linecap="round"/>
+    <path d="M128.6 188.4 L120.8 203.6" fill="none" stroke="#2a1810" stroke-width="7" stroke-linecap="round"/>
+    <path d="M128.6 188.4 L120.8 203.6" fill="none" stroke="#d9cba9" stroke-width="3.4" stroke-linecap="round"/>
+    <ellipse cx="132.4" cy="193.6" rx="5.4" ry="3.5" transform="rotate(-15 132.4 193.6)" fill="#d6a565" stroke="#2a1810" stroke-width="2.2"/>
+  </g>
+
+  <g id="rig" display="none">
+    <circle id="pelvis" cx="120" cy="208" r="1.5"/>
+    <circle id="chest" cx="120" cy="160" r="1.5"/>
+    <circle id="headCenter" cx="124" cy="119" r="1.5"/>
+    <circle id="mouth" cx="150" cy="148" r="1.5"/>
+    <circle id="elbowF" cx="110" cy="188" r="1.5"/>
+    <circle id="handF" cx="132" cy="201" r="1.5"/>
+    <circle id="handleEnd" cx="158.1" cy="194" r="1.5"/>
+    <circle id="elbowB" cx="122" cy="187" r="1.5"/>
+    <circle id="handB" cx="124" cy="210" r="1.5"/>
+    <circle id="kneeF" cx="128" cy="244" r="1.5"/>
+    <circle id="footF" cx="131" cy="271" r="1.5"/>
+    <circle id="kneeB" cx="113" cy="244" r="1.5"/>
+    <circle id="footB" cx="109" cy="271" r="1.5"/>
+    <circle id="ground" cx="120" cy="280" r="1.5"/>
+  </g>
+</svg>
