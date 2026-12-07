@@ -116,4 +116,29 @@ import Testing
         try player.setCustomYelp(nil, for: .claude)
         #expect(!player.hasCustomYelp(for: .claude))
     }
+
+    @Test func yelpsStackInsteadOfCuttingEachOtherOff() throws {
+        // Silent, so the test makes no noise, but the players still run.
+        let player = try SoundPlayer(masterVolume: 0)
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("giddyup-tests-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+
+        // A two-second sound: long enough that whip cracks arrive while it is playing.
+        let long = Waveform(samples: [Float](repeating: 0.1, count: Int(2 * SoundSynth.sampleRate)), sampleRate: SoundSynth.sampleRate)
+        let file = folder.appendingPathComponent("long.wav")
+        try long.wavData().write(to: file)
+        try player.setCustomYelp(file, for: .claude)
+
+        for expected in 1...5 {
+            player.handle(.yelp(.claude))
+            #expect(player.yelpsPlaying(for: .claude) == expected)
+        }
+        // Other agents' yelps are separate voices and are unaffected.
+        #expect(player.yelpsPlaying(for: .grok) == 0)
+        player.handle(.yelp(.grok))
+        player.handle(.yelp(.grok))
+        #expect(player.yelpsPlaying(for: .grok) == 2)
+        #expect(player.yelpsPlaying(for: .claude) == 5)
+    }
 }

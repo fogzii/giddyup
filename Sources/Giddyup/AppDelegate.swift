@@ -2,8 +2,7 @@ import AppKit
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    private var overlay: OverlayController?
-    private var statusItem: StatusItemController?
+    private var controller: AppController?
     private var animationActivity: NSObjectProtocol?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -14,12 +13,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             options: .userInitiatedAllowingIdleSystemSleep, reason: "Animating the desktop characters"
         )
         do {
-            let overlay = try OverlayController()
-            self.overlay = overlay
-            statusItem = StatusItemController(onCrack: { [weak overlay] in
-                overlay?.scene.crackWhip()
-            })
-            overlay.show()
+            let controller = try AppController(settings: Settings(), yelps: YelpLibrary.standard())
+            self.controller = controller
+            controller.start()
         } catch {
             let alert = NSAlert()
             alert.messageText = "Giddyup could not start"

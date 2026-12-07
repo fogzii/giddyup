@@ -17,13 +17,14 @@ final class OverlayController {
         var description: String { "No display is attached." }
     }
 
-    init() throws {
+    init(agents: [AgentKind] = [.claude]) throws {
         guard let screen = Self.stageScreen else { throw StartupError.noScreen }
         scene = try StageScene(
             size: screen.frame.size,
             floorY: Self.floorHeight,
             pixelsPerPoint: screen.backingScaleFactor,
-            seed: UInt64.random(in: .min ... .max)
+            seed: UInt64.random(in: .min ... .max),
+            agents: agents
         )
         panel = OverlayPanel(frame: screen.frame)
         view = StageView(frame: CGRect(origin: .zero, size: screen.frame.size))

@@ -17,14 +17,18 @@
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
-    <string>0.1.0</string>
+    <string>0.2.0</string>
     <key>CFBundleVersion</key>
-    <string>1</string>
+    <string>2</string>
     <key>LSMinimumSystemVersion</key>
     <string>14.0</string>
     <key>LSUIElement</key>
     <true/>
     <key>NSHighResolutionCapable</key>
     <true/>
+    <key>NSMicrophoneUsageDescription</key>
+    <string>With Voice Activation on, Giddyup listens for you saying "faster, faster, faster" so the cowboy knows when to crack his whip. Audio is processed on this Mac and never leaves it.</string>
+    <key>NSSpeechRecognitionUsageDescription</key>
+    <string>Giddyup uses on-device speech recognition to pick out the word "faster". Nothing you say is stored or sent anywhere.</string>
 </dict>
 </plist>

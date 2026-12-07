@@ -18,29 +18,27 @@ enum Textures {
         return context.makeImage()!
     }
 
-    /// A white disc with an antialiased edge and a transparent margin. `inset` is the
-    /// fraction of the texture's half-size taken by that margin, so sprites can size
-    /// themselves to make the visible disc exactly as large as they need.
-    static let disc: SKTexture = {
-        let image = draw(size: CGSize(width: 64, height: 64), pixelsPerPoint: 1) { context in
+    /// One texture holding both stroke shapes, a disc and a bar, side by side. Sprites
+    /// cut from the same texture are drawn in a single batch, which matters for the
+    /// whip: it is a few hundred of them.
+    private static let strokeAtlas: SKTexture = {
+        let image = draw(size: CGSize(width: 128, height: 64), pixelsPerPoint: 1) { context in
             context.setFillColor(CGColor(gray: 1, alpha: 1))
             context.fillEllipse(in: CGRect(x: 2, y: 2, width: 60, height: 60))
+            context.fill(CGRect(x: 80, y: 2, width: 32, height: 60))
         }
         let texture = SKTexture(cgImage: image)
         texture.usesMipmaps = true
         return texture
     }()
 
+    /// A white disc with an antialiased edge and a transparent margin. Sprites size
+    /// themselves by `marginScale` to make the visible disc exactly as large as they need.
+    static let disc = SKTexture(rect: CGRect(x: 0, y: 0, width: 0.5, height: 1), in: strokeAtlas)
+
     /// A white horizontal bar with antialiased long edges and the same margin as `disc`.
-    static let bar: SKTexture = {
-        let image = draw(size: CGSize(width: 8, height: 64), pixelsPerPoint: 1) { context in
-            context.setFillColor(CGColor(gray: 1, alpha: 1))
-            context.fill(CGRect(x: 0, y: 2, width: 8, height: 60))
-        }
-        let texture = SKTexture(cgImage: image)
-        texture.usesMipmaps = true
-        return texture
-    }()
+    /// Only the middle of the bar in the atlas is used, well clear of its square ends.
+    static let bar = SKTexture(rect: CGRect(x: 88.0 / 128, y: 0, width: 16.0 / 128, height: 1), in: strokeAtlas)
 
     /// Texture size divided by visible size for `disc` and `bar` (64 over 60).
     static let marginScale: CGFloat = 64.0 / 60.0
