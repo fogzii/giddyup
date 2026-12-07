@@ -15,6 +15,9 @@ struct Scenario {
     /// Every Nth captured frame goes on the contact sheet.
     let sheetStride: Int
     let sheetColumns: Int
+    /// Every Nth captured frame goes in the GIF: 2 plays at 30 frames a second. Long
+    /// scenarios use 3 to keep the file a sensible size.
+    var gifStride = 2
     /// Who is on stage.
     var agents: [AgentKind] = [.claude]
     /// Called before each frame with the stage and the time that frame starts at.
@@ -74,7 +77,7 @@ struct Scenario {
     static let posse = Scenario(
         name: "posse", size: CGSize(width: 1100, height: 400), floorY: 36,
         duration: 8.4, captureFrom: 0.3, sheetStride: 12, sheetColumns: 6,
-        agents: AgentKind.allCases
+        gifStride: 3, agents: AgentKind.allCases
     ) { scene, now in
         for time in [0.7, 2.6, 4.5, 6.4] where at(time, now) {
             scene.crackWhip()
@@ -126,10 +129,9 @@ enum ScenarioRunner {
         try Canvas.writePNG(sheet, to: sheetURL)
         print("wrote \(sheetURL.path)")
 
-        // GIFs play at 30 fps: every other frame, at half size.
-        let gifFrames = stride(from: 0, to: frames.count, by: 2).map { Canvas.scaled(frames[$0].image, by: 0.5) }
+        let gifFrames = stride(from: 0, to: frames.count, by: scenario.gifStride).map { Canvas.scaled(frames[$0].image, by: 0.5) }
         let gifURL = directory.appendingPathComponent("\(scenario.name).gif")
-        try Canvas.writeGIF(gifFrames, frameDuration: 1.0 / 30.0, to: gifURL)
+        try Canvas.writeGIF(gifFrames, frameDuration: Double(scenario.gifStride) / OffscreenStage.frameRate, to: gifURL)
         print("wrote \(gifURL.path)")
     }
 

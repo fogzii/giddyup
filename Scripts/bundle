@@ -17,6 +17,9 @@ cp "$products/Giddyup" "$app/Contents/MacOS/Giddyup"
 cp -R "$products/Giddyup_GiddyupKit.bundle" "$app/Contents/Resources/"
 cp Support/Info.plist "$app/Contents/Info.plist"
 
-# Ad-hoc signature: enough to run locally.
-codesign --force --sign - "$app"
+# Ad-hoc signature: enough to run locally. By default macOS ties privacy permissions
+# (microphone, speech recognition) to the exact binary of an ad-hoc signed app, so
+# every rebuild would have to ask for them again. Naming the bundle identifier as the
+# app's designated requirement makes the grants carry over from one build to the next.
+codesign --force --sign - --requirements '=designated => identifier "app.giddyup.Giddyup"' "$app"
 echo "Built $app"

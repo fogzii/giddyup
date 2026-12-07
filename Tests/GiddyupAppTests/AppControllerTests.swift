@@ -344,3 +344,28 @@ private func sameFile(_ a: URL?, _ b: URL?) -> Bool {
         #expect(hint(true, .failed(problem)) == "Microphone access needed")
     }
 }
+
+@Suite struct VoiceLocaleTests {
+    private let supported = ["en-AU", "en-CA", "en-GB", "en-IN", "en-US"]
+
+    @Test func theUsersOwnEnglishIsTriedFirst() {
+        let order = VoiceTrigger.englishLocales(preferred: ["en-AU", "zh-Hans-AU", "en-US", "en-GB"], supported: supported)
+        #expect(order == ["en-AU", "en-US", "en-GB", "en-CA", "en-IN"])
+    }
+
+    @Test func otherLanguagesAreSkippedAndEveryEnglishOneIsStillOffered() {
+        let order = VoiceTrigger.englishLocales(preferred: ["fr-FR", "de-DE"], supported: supported)
+        #expect(order == supported)
+    }
+
+    @Test func underscoresAndCaseDoNotMatter() {
+        let order = VoiceTrigger.englishLocales(preferred: ["en_au", "EN-us"], supported: supported)
+        #expect(order.prefix(2) == ["en-AU", "en-US"])
+    }
+
+    @Test func aPreferenceThatIsNotSupportedIsIgnored() {
+        let order = VoiceTrigger.englishLocales(preferred: ["en-ZZ", "en-GB"], supported: supported)
+        #expect(order.first == "en-GB")
+        #expect(order.count == supported.count)
+    }
+}

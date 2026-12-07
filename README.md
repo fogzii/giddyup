@@ -1,39 +1,36 @@
 # Giddyup
 
-A cowboy who lives on your Mac's desktop and whips the Claude Code mascot into working faster.
+A cowboy who lives on your Mac's desktop and whips your AI agents into working faster.
 
-Clawd scuttles along the bottom of your screen, minding its own business. The cowboy stands
-watch with a bullwhip. Click him and he cracks it: Clawd yelps into the air and bolts, a
-comic-book **CRACK!** pops up, and the cowboy hollers something encouraging like
-"MORE TOKENS!" or "GIT ALONG, LITTLE CLAWDIE!".
+The agents wander along the bottom of your screen, minding their own business. The cowboy
+stands watch with a bullwhip. Click him, or just say **"faster, faster, faster!"**, and he
+picks one of them and cracks it: the victim yelps into the air and bolts, a comic-book
+**CRACK!** pops up, and the cowboy hollers something encouraging like "MORE TOKENS!" or
+"GIT ALONG, LITTLE CLAWDIE!".
 
-![The cowboy cracks his whip at Clawd](docs/crack.gif)
+![The cowboy works his way round the agents](docs/posse.gif)
 
 You can also pick the cowboy up. He goes limp, dangles from the pointer, and drops to the
 floor when you let go, then dusts himself off and gets back to work.
 
 ![Dragging and dropping the cowboy](docs/drag.gif)
 
-## Status
+## What it does
 
-This is the first milestone: the characters, the animation, and the app that puts them on
-your desktop.
-
-Working now:
-
-- Two hand-drawn 2D characters, the cowboy and Clawd
-- Clawd wanders the floor, blinks, and keeps a nervous eye on the cowboy
-- Click the cowboy to crack the whip, from any distance: the lash stretches as far as it needs to
-- "CRACK!" sign, impact flash, speech bubble with a random taunt, dust and sweat
-- Drag the cowboy for ragdoll physics; throw him and he flies
-- Transparent, click-through overlay that sits above your windows and stands on the Dock
-- Menu bar item with "Crack the Whip" and "Quit"
-
-Not built yet:
-
-- Sound: the whip crack, and an 8-bit yelp for Clawd
-- Choosing your own sound file for Clawd's yelp
-- Voice activation ("faster, faster, faster!")
+- **Four agents**, any mix of which can be on stage at once: Claude Code, Grok Bot, the
+  OpenAI Dots and Gemini. Each moves in its own way: Clawd scuttles, Grok Bot bounces, the
+  Dots hop along as a pack, and the Gemini star tiptoes on its point.
+- **The cowboy chooses his victim.** He works through everyone on stage in a random order
+  before anyone gets a second turn, and has a few taunts written for each.
+- **Click the cowboy** to crack the whip. It reaches as far as it needs to.
+- **Voice activation**: say "faster, faster, faster" and he cracks it. Off until you turn
+  it on, and recognised entirely on your Mac.
+- **Sound**: the whip, and an 8-bit yelp for each agent, all synthesised by the app. Yelps
+  stack, so a flurry of cracks is a pile-up of yelps.
+- **Your own yelps**: give any agent a sound file of your choosing instead.
+- **Drag the cowboy** for ragdoll physics. Throw him and he flies.
+- A transparent, click-through overlay that sits above your windows, with the characters
+  walking along the very bottom edge of the screen.
 
 ## Build and run
 
@@ -45,27 +42,42 @@ Scripts/bundle                 # builds build/Giddyup.app
 open build/Giddyup.app
 ```
 
-A cowboy hat appears in the menu bar. Quit from there.
+A cowboy hat appears in the menu bar. Everything is in its menu:
 
-- **Click** the cowboy to crack the whip.
-- **Drag** the cowboy to pick him up. Let go to drop him.
+| Menu item | What it does |
+| --- | --- |
+| Crack the Whip | Same as clicking the cowboy |
+| Voice Activation | Listen for "faster, faster, faster" |
+| Sound Effects | Mute or unmute |
+| Agents | Tick who is on stage. The last one cannot leave |
+| Yelp Sounds | Per agent: the built-in 8-bit yelp, or a sound file of yours |
+| Quit Giddyup | |
 
 Everything else on screen stays clickable: the overlay only takes the mouse while the pointer
 is on the cowboy.
+
+### About voice activation
+
+The first time you turn it on, macOS asks for the microphone and for speech recognition.
+Speech is recognised on-device only (the app refuses to fall back to a server), using whichever
+English speech model your Mac has installed. Nothing is recorded or stored. If no model is
+installed, turning on Dictation in System Settings makes macOS download one.
 
 ## How it is put together
 
 ```
 Sources/
-  GiddyupKit/     everything that draws, animates and simulates
+  GiddyupKit/     everything that draws, animates, simulates and makes noise
     Art/            SVG character sheets -> sprites, comic lettering
+    Agents/         shared agent behaviour, and one small rig per agent
     Cowboy/         skeleton, poses, the puppet and its state machine
-    Clawd/          the mascot
     Whip/           the lash: crack curves and rendering
     Physics/        a small Verlet world (ragdoll and rope)
     Effects/        CRACK! sign, speech bubbles, dust, sweat
-    StageScene      ties it together; the only thing a host talks to
-  Giddyup/        the menu bar app: overlay window, mouse pass-through
+    Sound/          sound synthesis and playback
+    Voice/          spotting the trigger phrase in a transcript
+    StageScene      ties the visuals together; the only thing a host talks to
+  Giddyup/        the menu bar app: overlay window, menu, settings, microphone
   Storyboard/     renders scripted scenarios offscreen, for review
 Tests/
 ```
@@ -78,6 +90,10 @@ is one puppet piece, and a hidden `rig` group marks the joints. The app cuts the
 and measures the bones from the same file, so you can open it in any vector editor, redraw a
 piece or move a joint, and the character re-rigs itself.
 
+**Adding an agent is a sheet and a rig.** `AgentNode` holds what every agent does (wander,
+get whipped, bolt). What that looks like for one particular creature is an `AgentRig`: a
+small class that poses its sprites for the current frame.
+
 **Animation and ragdoll share a skeleton.** Standing and whip-cracking are posed with forward
 kinematics; being dragged is a Verlet particle simulation. Both produce the same list of
 joint positions and the sprites are laid along those, which is what lets the cowboy go limp
@@ -88,15 +104,22 @@ moving target on cue, so during a crack the lash follows closed-form curves (tra
 the windup, then a loop that unrolls onto the target) and is handed back to the rope
 simulation the instant it lands.
 
-**The stage is headless.** `StageScene` knows nothing about windows. The app, the storyboard
-tool and the tests all drive it the same way: pointer input in, time stepped forward, events
-out. Sound will hook into those events (`windup`, `crack`, `yelp`, `thud`).
+**The trigger phrase is harder than it sounds.** A speech recogniser sends a running guess
+while you talk, which is immediate but jumpy, and then a settled transcript a couple of
+seconds after you stop, which often spells a hurried "faster" as "fast". The detector fires
+at once if the running guess contains "faster" three times, and otherwise lets the settled
+transcript rescue one crack by counting "fast" too. Its tests are recordings of what the real
+recogniser said.
+
+**The stage is headless.** `StageScene` knows nothing about windows or audio. The app, the
+storyboard tool and the tests all drive it the same way: pointer input in, time stepped
+forward, events out. Sound is just a listener on those events.
 
 ## Reviewing animation without launching the app
 
 ```sh
 swift run Storyboard all out       # everything, into ./out
-swift run Storyboard crack out     # one scenario: crack, long-crack, drag, walk
+swift run Storyboard posse out     # one scenario: crack, long-crack, drag, walk, posse
 swift run Storyboard art out       # character sheets, rebuilt from their parts
 ```
 
@@ -112,17 +135,21 @@ Scripts/test
 ```
 
 The suite drives the stage end to end: clicks crack the whip exactly once, the whip lands on
-Clawd however far away it is, and a dropped or thrown cowboy always falls, stays down, and
-gets back up. A second set of tests opens the real overlay window and sends it real mouse
-events, to check that a click on the cowboy's spot on the screen reaches him and that
-everything else stays click-through.
+its target however far away it is, every agent gets a turn, and a dropped or thrown cowboy
+always falls, stays down, and gets back up. A second set of tests opens the real overlay
+window and sends it real mouse events, and exercises the menu, the saved settings and custom
+yelp files against a throwaway settings store.
 
 With full Xcode installed plain `swift test` works too; the script exists because the
 Command Line Tools need to be told where Swift Testing lives.
+
+If voice activation misbehaves, launch with `GIDDYUP_LOG_TRANSCRIPTS=1` to write what the
+recogniser hears to the system log (subsystem `app.giddyup.Giddyup`).
 
 ## Credits
 
 - Lettering is set in [Bangers](https://github.com/googlefonts/bangers) by Vernon Adams,
   under the SIL Open Font License (see `Sources/GiddyupKit/Resources/Fonts/Bangers-OFL.txt`).
-- Clawd is the Claude Code mascot and belongs to Anthropic. This is a fan project made for
-  fun, and is not affiliated with or endorsed by Anthropic.
+- This is a fan project made for fun. Clawd and Claude Code belong to Anthropic, Grok to xAI,
+  ChatGPT and the Dots to OpenAI, and Gemini to Google. Giddyup is not affiliated with or
+  endorsed by any of them, and no agents are harmed in its operation.
