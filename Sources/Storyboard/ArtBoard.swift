@@ -9,14 +9,27 @@ import GiddyupKit
 enum ArtBoard {
     struct Spec {
         let sheet: String
-        /// Groups of mutually exclusive parts. One column is drawn per entry of the first group.
-        let alternates: [String]
+        /// One column is drawn per entry: the alternate parts to show in it. Every part
+        /// named in any column is an alternate, hidden wherever it is not listed.
+        let columns: [[String]]
         let zoom: CGFloat
+
+        var alternates: Set<String> { Set(columns.joined()) }
     }
 
+    private static let eyeColumns = [["eyesOpen"], ["eyesBlink"], ["eyesHurt"], ["eyesWide"]]
+
     static let specs = [
-        Spec(sheet: "clawd", alternates: ["eyesOpen", "eyesBlink", "eyesHurt", "eyesWide"], zoom: 24),
-        Spec(sheet: "cowboy", alternates: ["faceNeutral", "faceYell", "faceDizzy"], zoom: 3),
+        Spec(sheet: "clawd", columns: eyeColumns, zoom: 24),
+        Spec(sheet: "grok", columns: eyeColumns, zoom: 5),
+        Spec(sheet: "openai", columns: [
+            ["blueEyesOpen", "greenEyesOpen", "yellowEyesOpen"],
+            ["blueEyesBlink", "greenEyesBlink", "yellowEyesOpen"],
+            ["blueEyesHurt", "greenEyesHurt", "yellowEyesHurt"],
+            ["blueEyesWide", "greenEyesWide", "yellowEyesWide"],
+        ], zoom: 3),
+        Spec(sheet: "gemini", columns: eyeColumns, zoom: 4),
+        Spec(sheet: "cowboy", columns: [["faceNeutral"], ["faceYell"], ["faceDizzy"]], zoom: 3),
     ]
 
     static func render(to directory: URL) throws {
@@ -25,7 +38,7 @@ enum ArtBoard {
             let sheet = try ArtSheet.load(named: spec.sheet, pixelsPerUnit: spec.zoom)
             let cellWidth = Int(sheet.viewBox.width * spec.zoom)
             let cellHeight = Int(sheet.viewBox.height * spec.zoom)
-            let columns = spec.alternates.count
+            let columns = spec.columns.count
             let context = Canvas.context(width: cellWidth * columns, height: cellHeight * 2)
 
             let backdrops = [
@@ -37,8 +50,8 @@ enum ArtBoard {
                     CGRect(x: 0, y: row * cellHeight, width: cellWidth * columns, height: cellHeight),
                     color: backdrop, in: context
                 )
-                for (column, shown) in spec.alternates.enumerated() {
-                    let hidden = Set(spec.alternates).subtracting([shown])
+                for (column, shown) in spec.columns.enumerated() {
+                    let hidden = spec.alternates.subtracting(shown)
                     let cellOrigin = CGPoint(x: column * cellWidth, y: row * cellHeight)
                     for name in sheet.partOrder where !hidden.contains(name) {
                         let part = sheet.part(name)
@@ -50,7 +63,7 @@ enum ArtBoard {
                         Canvas.draw(part.image, in: context, origin: origin, size: size)
                     }
                     Canvas.label(
-                        shown, at: CGPoint(x: cellOrigin.x + 8, y: cellOrigin.y + 6),
+                        shown[0], at: CGPoint(x: cellOrigin.x + 8, y: cellOrigin.y + 6),
                         color: row == 0 ? .black : .white, in: context
                     )
                 }

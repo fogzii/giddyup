@@ -10,7 +10,6 @@ final class OverlayController {
     let panel: OverlayPanel
     let view: StageView
     private var screenObserver: NSObjectProtocol?
-    private var layoutCheckCountdown = 0
 
     enum StartupError: Error, CustomStringConvertible {
         case noScreen
@@ -22,7 +21,7 @@ final class OverlayController {
         guard let screen = Self.stageScreen else { throw StartupError.noScreen }
         scene = try StageScene(
             size: screen.frame.size,
-            floorY: Self.floorHeight(on: screen),
+            floorY: Self.floorHeight,
             pixelsPerPoint: screen.backingScaleFactor,
             seed: UInt64.random(in: .min ... .max)
         )
@@ -52,21 +51,13 @@ final class OverlayController {
         NSScreen.screens.first ?? NSScreen.main
     }
 
-    /// Height of the floor above the bottom of the screen: the top of the Dock when it
-    /// sits along the bottom edge, otherwise the bottom of the screen itself.
-    private static func floorHeight(on screen: NSScreen) -> CGFloat {
-        max(0, screen.visibleFrame.minY - screen.frame.minY)
-    }
+    /// The characters walk along the very bottom edge of the screen, in front of the
+    /// Dock if it is there. The floor sits a hair above the edge so that the shadows
+    /// under their feet are not cut off.
+    static let floorHeight: CGFloat = 3
 
     private func frameDidRender() {
         updateMousePassThrough()
-        // The Dock can be resized, hidden or moved without any notification, so look
-        // for a changed floor about once a second.
-        layoutCheckCountdown -= 1
-        if layoutCheckCountdown <= 0 {
-            layoutCheckCountdown = 60
-            relayout()
-        }
     }
 
     /// Clicks fall through the overlay to whatever is underneath, except when the
@@ -97,12 +88,11 @@ final class OverlayController {
 
     private func relayout() {
         guard let screen = Self.stageScreen else { return }
-        let floor = Self.floorHeight(on: screen)
         if panel.frame != screen.frame {
             panel.setFrame(screen.frame, display: true)
         }
-        if scene.size != screen.frame.size || scene.floorHeight != floor {
-            scene.layout(size: screen.frame.size, floorY: floor)
+        if scene.size != screen.frame.size {
+            scene.layout(size: screen.frame.size, floorY: Self.floorHeight)
         }
     }
 }

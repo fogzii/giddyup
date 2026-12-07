@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80">
+  <!--
+    Grok Bot: a glossy black ball whose two white glints are its eyes.
+    1 unit = 1 point; the ground is y=74 and the ball's centre is (40,42).
+    Drawn looking right: the glints sit up and to the right, as on the real thing.
+    A faint pale rim keeps the ball from vanishing into a dark wallpaper.
+  -->
+  <g id="ball">
+    <circle cx="40" cy="42" r="32" fill="#0a0a0c"/>
+    <circle cx="40" cy="42" r="31.4" fill="none" stroke="#ffffff" stroke-opacity="0.24" stroke-width="1.2"/>
+  </g>
+
+  <g id="eyesOpen">
+    <rect x="43.2" y="22.6" width="6.4" height="13" rx="3.2" transform="rotate(-28 46.4 29.1)" fill="#ffffff"/>
+    <path d="M57.2 21.8 C59.6 24.6 61 27.8 62.2 31.3" fill="none" stroke="#ffffff" stroke-width="4.2" stroke-linecap="round"/>
+  </g>
+  <g id="eyesBlink" display="none">
+    <path d="M41.8 31.2 L49.6 27.8" fill="none" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round"/>
+    <path d="M55.8 28.2 L62.2 25.6" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round"/>
+  </g>
+  <g id="eyesHurt" display="none">
+    <path d="M40.4 24.6 L48.4 29 L41.4 34.2" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M61.4 22.8 L53.6 27.2 L60.4 32.4" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <g id="eyesWide" display="none">
+    <ellipse cx="46" cy="29" rx="4.9" ry="7.8" transform="rotate(-20 46 29)" fill="#ffffff"/>
+    <ellipse cx="59.4" cy="26.6" rx="3.9" ry="6.6" transform="rotate(-20 59.4 26.6)" fill="#ffffff"/>
+  </g>
+
+  <g id="rig" display="none">
+    <circle id="ground" cx="40" cy="74" r="1"/>
+    <circle id="top" cx="40" cy="12" r="1"/>
+    <circle id="center" cx="40" cy="42" r="1"/>
+  </g>
+</svg>

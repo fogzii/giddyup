@@ -22,7 +22,7 @@ final class OffscreenStage {
 
     static let frameRate: Double = 60
 
-    init(size: CGSize, floorY: CGFloat, scale: CGFloat, seed: UInt64) throws {
+    init(size: CGSize, floorY: CGFloat, scale: CGFloat, seed: UInt64, agents: [AgentKind] = [.claude]) throws {
         guard let device = MTLCreateSystemDefaultDevice(), let queue = device.makeCommandQueue() else {
             throw StoryboardError.noMetalDevice
         }
@@ -30,7 +30,7 @@ final class OffscreenStage {
         self.queue = queue
         self.size = size
         self.scale = scale
-        scene = try StageScene(size: size, floorY: floorY, pixelsPerPoint: scale, seed: seed)
+        scene = try StageScene(size: size, floorY: floorY, pixelsPerPoint: scale, seed: seed, agents: agents)
         renderer = SKRenderer(device: device)
         renderer.scene = scene
 

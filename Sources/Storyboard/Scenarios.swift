@@ -15,6 +15,8 @@ struct Scenario {
     /// Every Nth captured frame goes on the contact sheet.
     let sheetStride: Int
     let sheetColumns: Int
+    /// Who is on stage.
+    var agents: [AgentKind] = [.claude]
     /// Called before each frame with the stage and the time that frame starts at.
     let script: (StageScene, Double) -> Void
 
@@ -23,7 +25,7 @@ struct Scenario {
         now <= time && time < now + 1 / OffscreenStage.frameRate
     }
 
-    static let all: [Scenario] = [crack, longCrack, drag, walk]
+    static let all: [Scenario] = [crack, longCrack, drag, walk, posse]
 
     /// A click on the cowboy with Clawd a short way off.
     static let crack = Scenario(
@@ -68,6 +70,17 @@ struct Scenario {
         if at(releaseAt, now) { scene.pointerUp(at: hold) }
     }
 
+    /// The full cast, with the cowboy working his way round them.
+    static let posse = Scenario(
+        name: "posse", size: CGSize(width: 1100, height: 400), floorY: 36,
+        duration: 8.4, captureFrom: 0.3, sheetStride: 12, sheetColumns: 6,
+        agents: AgentKind.allCases
+    ) { scene, now in
+        for time in [0.7, 2.6, 4.5, 6.4] where at(time, now) {
+            scene.crackWhip()
+        }
+    }
+
     /// Clawd going about its day.
     static let walk = Scenario(
         name: "walk", size: CGSize(width: 760, height: 300), floorY: 36,
@@ -84,7 +97,9 @@ enum ScenarioRunner {
         _ scenario: Scenario, to directory: URL, scale: CGFloat = 2, seed: UInt64 = 7,
         captureFrom: Double? = nil, sheetStride: Int? = nil
     ) throws {
-        let stage = try OffscreenStage(size: scenario.size, floorY: scenario.floorY, scale: scale, seed: seed)
+        let stage = try OffscreenStage(
+            size: scenario.size, floorY: scenario.floorY, scale: scale, seed: seed, agents: scenario.agents
+        )
         let backdrop = CGColor(red: 0.36, green: 0.47, blue: 0.62, alpha: 1)
 
         var frames: [(time: Double, image: CGImage)] = []

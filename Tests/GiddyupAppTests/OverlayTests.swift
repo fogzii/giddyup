@@ -49,8 +49,9 @@ import Testing
         #expect(overlay.panel.ignoresMouseEvents)
         #expect(!overlay.panel.canBecomeKey)
         #expect(overlay.panel.styleMask.contains(.nonactivatingPanel))
-        // The floor is the top of the Dock (or the bottom of the screen without one).
-        #expect(overlay.scene.floorHeight == screen.visibleFrame.minY - screen.frame.minY)
+        // The floor is the bottom edge of the screen, not the top of the Dock.
+        #expect(overlay.scene.floorHeight == OverlayController.floorHeight)
+        #expect(overlay.scene.floorHeight < 10)
     }
 
     @Test func onlyTheCowboyWantsTheMouse() throws {
@@ -64,7 +65,7 @@ import Testing
         // The middle of the screen, the menu bar, and Clawd are all left alone.
         #expect(!overlay.wantsMouse(atScreenPoint: CGPoint(x: screen.frame.midX, y: screen.frame.midY)))
         #expect(!overlay.wantsMouse(atScreenPoint: CGPoint(x: screen.frame.midX, y: screen.frame.maxY - 10)))
-        let clawd = overlay.scene.clawdPosition
+        let clawd = try #require(overlay.scene.position(of: .claude))
         #expect(!overlay.wantsMouse(atScreenPoint: overlay.screenPoint(fromStage: CGPoint(x: clawd.x, y: clawd.y + 30))))
     }
 

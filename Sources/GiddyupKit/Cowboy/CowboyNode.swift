@@ -26,7 +26,7 @@ public final class CowboyNode: SKNode {
 
     /// Called once per crack, the instant the whip lands, with the point it hit.
     public var onStrike: ((CGPoint) -> Void)?
-    /// Called when he starts a crack, as the arm goes up.
+    /// Called just before he starts a crack, before he has turned to face his target.
     public var onWindup: (() -> Void)?
     /// Called when the ragdoll slams into the floor, with the impact point and speed.
     public var onLanding: ((CGPoint, CGFloat) -> Void)?
@@ -274,32 +274,42 @@ public final class CowboyNode: SKNode {
 
     // MARK: - Frame update
 
-    /// Advances the cowboy by `dt` seconds. `aim` is what the whip should hit.
-    public func update(dt: CGFloat, aim: CGPoint) {
+    /// Advances the cowboy by `dt` seconds.
+    ///
+    /// `aim` answers "where is the thing the whip should hit, right now?". It is asked
+    /// rather than passed in because the answer can change mid-frame: `onWindup` fires
+    /// just before a crack begins, which is the stage's cue to pick a new victim.
+    public func update(dt: CGFloat, aim: () -> CGPoint) {
         clock += dt
         steeredLash = nil
 
         switch state {
         case .standing:
-            turnToFace(aim)
-            pinBody(to: skeleton.standing(idlePose, x: rootX, floorY: floorY, facing: facing))
             if queuedCracks > 0 {
                 queuedCracks -= 1
+                onWindup?()
+                // Snap round to face whoever was just picked, however close they are.
+                turnToFace(aim(), deadZone: 0)
+                pinBody(to: skeleton.standing(idlePose, x: rootX, floorY: floorY, facing: facing))
                 beginCrack()
+            } else {
+                turnToFace(aim(), deadZone: Self.turnDeadZone)
+                pinBody(to: skeleton.standing(idlePose, x: rootX, floorY: floorY, facing: facing))
             }
 
         case .cracking(var elapsed, var struck, let lashStart):
             elapsed += dt
+            let target = aim()
             let pose = CowboyAnimation.crack(at: elapsed, idle: idlePose)
             pinBody(to: skeleton.standing(pose, x: rootX, floorY: floorY, facing: facing))
             if elapsed < CrackTiming.release {
-                steerLash(elapsed: elapsed, aim: aim, from: lashStart)
+                steerLash(elapsed: elapsed, aim: target, from: lashStart)
             } else {
                 releaseLash()
             }
             if !struck, elapsed >= CrackTiming.impact {
                 struck = true
-                onStrike?(aim)
+                onStrike?(target)
             }
             state = elapsed >= CrackTiming.total ? .standing : .cracking(elapsed: elapsed, struck: struck, lashStart: lashStart)
 
@@ -355,10 +365,12 @@ public final class CowboyNode: SKNode {
 
     private var idlePose: CowboyPose { CowboyAnimation.idle(at: clock) }
 
-    private func turnToFace(_ aim: CGPoint) {
-        if aim.x > rootX + Self.turnDeadZone {
+    /// Faces the cowboy towards `aim`, unless it is within `deadZone` of straight ahead
+    /// (so someone pacing about right under his nose does not make him flip-flop).
+    private func turnToFace(_ aim: CGPoint, deadZone: CGFloat) {
+        if aim.x > rootX + deadZone {
             facing = .right
-        } else if aim.x < rootX - Self.turnDeadZone {
+        } else if aim.x < rootX - deadZone {
             facing = .left
         }
     }
@@ -368,7 +380,6 @@ public final class CowboyNode: SKNode {
         state = .cracking(elapsed: 0, struck: false, lashStart: lashStart)
         yellUntil = clock + CrackTiming.impact + Self.yellDuration
         setMood(.yell)
-        onWindup?()
     }
 
     /// Moves the animated body to `newPoints`, as immovable anchors for the lash.

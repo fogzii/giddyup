@@ -64,7 +64,7 @@ import Testing
             if case .crack(let point) = event { hit = point }
         }
         run(scene, for: 0.2)
-        let clawdBefore = scene.clawdPosition
+        let clawdBefore = try #require(scene.position(of: .claude))
         scene.crackWhip()
         run(scene, for: 1)
         let point = try #require(hit)
@@ -168,8 +168,108 @@ import Testing
         run(scene, for: 30) { time in
             // Crack every few seconds to send Clawd sprinting at the walls.
             if Int(time * 60) % 200 == 0 { scene.crackWhip() }
-            let clawd = scene.clawdPosition
-            #expect(clawd.x > 0 && clawd.x < Self.size.width)
+            if let clawd = scene.position(of: .claude) {
+                #expect(clawd.x > 0 && clawd.x < Self.size.width)
+            }
+        }
+    }
+
+    // MARK: - Several agents
+
+    /// Cracks the whip `count` times, waiting for each to play out, and reports who yelped.
+    private func victims(of scene: StageScene, cracks count: Int) -> [AgentKind] {
+        var yelped: [AgentKind] = []
+        scene.onEvent = { event in
+            if case .yelp(let kind) = event { yelped.append(kind) }
+        }
+        for _ in 0..<count {
+            scene.crackWhip()
+            run(scene, for: 1.6)
+        }
+        return yelped
+    }
+
+    private func makeWideScene(agents: [AgentKind], seed: UInt64 = 5) throws -> StageScene {
+        try StageScene(size: CGSize(width: 1400, height: 500), floorY: 36, pixelsPerPoint: 1, seed: seed, agents: agents)
+    }
+
+    @Test func everyAgentGetsATurnBeforeAnyoneGetsASecond() throws {
+        for seed in UInt64(1)...5 {
+            let scene = try makeWideScene(agents: AgentKind.allCases, seed: seed)
+            run(scene, for: 0.3)
+            let yelped = victims(of: scene, cracks: 8)
+            #expect(yelped.count == 8)
+            #expect(Set(yelped.prefix(4)) == Set(AgentKind.allCases), "seed \(seed): first round was \(yelped.prefix(4))")
+            #expect(Set(yelped.suffix(4)) == Set(AgentKind.allCases), "seed \(seed): second round was \(yelped.suffix(4))")
+            // Nobody is whipped twice running, even across the two rounds.
+            for index in 1..<yelped.count {
+                #expect(yelped[index] != yelped[index - 1])
+            }
+        }
+    }
+
+    @Test func aLoneAgentTakesEveryCrack() throws {
+        let scene = try makeWideScene(agents: [.gemini])
+        run(scene, for: 0.3)
+        #expect(victims(of: scene, cracks: 3) == [.gemini, .gemini, .gemini])
+    }
+
+    @Test func agentsCanJoinAndLeaveMidShow() throws {
+        let scene = try makeWideScene(agents: [.claude])
+        run(scene, for: 0.3)
+        #expect(scene.agentKinds == [.claude])
+
+        try scene.setAgents([.claude, .grok, .openai])
+        #expect(scene.agentKinds == [.claude, .grok, .openai])
+        run(scene, for: 0.5)
+        #expect(scene.position(of: .grok) != nil)
+
+        // Claude is sent away: gone from the roster at once, and never whipped again.
+        try scene.setAgents([.grok, .openai])
+        #expect(scene.agentKinds == [.grok, .openai])
+        #expect(scene.position(of: .claude) == nil)
+        let yelped = victims(of: scene, cracks: 4)
+        #expect(yelped.count == 4)
+        #expect(!yelped.contains(.claude))
+        #expect(Set(yelped) == [.grok, .openai])
+    }
+
+    @Test func settingTheSameCastTwiceChangesNothing() throws {
+        let scene = try makeWideScene(agents: [.claude, .grok])
+        run(scene, for: 0.5)
+        let before = scene.position(of: .grok)
+        try scene.setAgents([.grok, .claude, .grok])
+        #expect(scene.agentKinds == [.claude, .grok])
+        #expect(scene.position(of: .grok) == before)
+    }
+
+    @Test func withNobodyOnStageTheWhipCracksAtThinAir() throws {
+        let scene = try makeWideScene(agents: [])
+        var cracks = 0
+        var yelps = 0
+        scene.onEvent = { event in
+            switch event {
+            case .crack: cracks += 1
+            case .yelp: yelps += 1
+            default: break
+            }
+        }
+        run(scene, for: 0.3)
+        scene.crackWhip()
+        run(scene, for: 1.6)
+        #expect(cracks == 1)
+        #expect(yelps == 0)
+    }
+
+    @Test func everyAgentStaysOnTheStage() throws {
+        let scene = try makeWideScene(agents: AgentKind.allCases, seed: 9)
+        run(scene, for: 25) { time in
+            if Int(time * 60) % 150 == 0 { scene.crackWhip() }
+            for kind in AgentKind.allCases {
+                if let position = scene.position(of: kind) {
+                    #expect(position.x > 0 && position.x < 1400)
+                }
+            }
         }
     }
 }
