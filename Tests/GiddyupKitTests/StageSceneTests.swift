@@ -107,6 +107,28 @@ import Testing
         #expect(abs(scene.cowboyHeadPosition.y - standingHeight) < 6)
     }
 
+    @Test func thrownAgainstAWallHeStaysDown() throws {
+        // Hurled into the bottom-left corner, the hardest case for the physics: limbs
+        // are jammed against both the wall and the floor at once.
+        let scene = try StageScene(size: CGSize(width: 1500, height: 380), floorY: 36, pixelsPerPoint: 1, seed: 7)
+        let start = scene.cowboyHeadPosition
+        let corner = CGPoint(x: 130, y: 170)
+        scene.pointerDown(at: start)
+        run(scene, for: 0.55) { time in
+            scene.pointerMoved(to: lerp(start, corner, Ease.smooth(time / 0.55)))
+        }
+        scene.pointerUp(at: corner)
+
+        // Give him a second to crash, then he may never be airborne again.
+        run(scene, for: 1.0)
+        var highest: CGFloat = 0
+        run(scene, for: 3.5) { _ in
+            highest = max(highest, scene.cowboyHeadPosition.y)
+        }
+        #expect(highest < 36 + 190, "relaunched to \(highest)")
+        #expect(scene.isCowboyStanding)
+    }
+
     @Test func ragdollAlwaysSettles() throws {
         // Throw him around in several different ways; he must end up on his feet each time.
         for seed in UInt64(1)...6 {

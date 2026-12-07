@@ -77,7 +77,13 @@ struct Scenario {
 
 @MainActor
 enum ScenarioRunner {
-    static func run(_ scenario: Scenario, to directory: URL, scale: CGFloat = 2, seed: UInt64 = 7) throws {
+    /// - Parameters:
+    ///   - captureFrom: Overrides when capturing starts, to look at a different stretch.
+    ///   - sheetStride: Overrides how many frames apart the contact sheet's cells are.
+    static func run(
+        _ scenario: Scenario, to directory: URL, scale: CGFloat = 2, seed: UInt64 = 7,
+        captureFrom: Double? = nil, sheetStride: Int? = nil
+    ) throws {
         let stage = try OffscreenStage(size: scenario.size, floorY: scenario.floorY, scale: scale, seed: seed)
         let backdrop = CGColor(red: 0.36, green: 0.47, blue: 0.62, alpha: 1)
 
@@ -86,7 +92,7 @@ enum ScenarioRunner {
         for _ in 0..<frameCount {
             scenario.script(stage.scene, stage.time)
             stage.step()
-            if stage.time >= scenario.captureFrom {
+            if stage.time >= captureFrom ?? scenario.captureFrom {
                 frames.append((stage.time, stage.snapshot(backdrop: backdrop, floorY: scenario.floorY)))
             }
         }
@@ -99,7 +105,7 @@ enum ScenarioRunner {
             try Canvas.writePNG(frame.image, to: stills.appendingPathComponent(name))
         }
 
-        let sheetFrames = stride(from: 0, to: frames.count, by: scenario.sheetStride).map { frames[$0] }
+        let sheetFrames = stride(from: 0, to: frames.count, by: sheetStride ?? scenario.sheetStride).map { frames[$0] }
         let sheet = contactSheet(sheetFrames, columns: scenario.sheetColumns, cellScale: 0.25)
         let sheetURL = directory.appendingPathComponent("\(scenario.name)-sheet.png")
         try Canvas.writePNG(sheet, to: sheetURL)

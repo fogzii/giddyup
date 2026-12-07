@@ -1,0 +1,22 @@
+#!/bin/bash
+# Builds a release binary and wraps it into build/Giddyup.app.
+#
+# The project is a plain Swift package so it builds with just the Command Line
+# Tools; this script does by hand the little that Xcode would do to make an app.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+swift build -c release --product Giddyup
+products="$(swift build -c release --show-bin-path)"
+
+app="build/Giddyup.app"
+rm -rf "$app"
+mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
+cp "$products/Giddyup" "$app/Contents/MacOS/Giddyup"
+# Art and fonts. GiddyupKit looks for this bundle in Contents/Resources.
+cp -R "$products/Giddyup_GiddyupKit.bundle" "$app/Contents/Resources/"
+cp Support/Info.plist "$app/Contents/Info.plist"
+
+# Ad-hoc signature: enough to run locally.
+codesign --force --sign - "$app"
+echo "Built $app"

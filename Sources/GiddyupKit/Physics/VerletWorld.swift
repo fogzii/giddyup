@@ -55,18 +55,18 @@ public struct VerletWorld: Sendable {
         }
     }
 
-    /// Keeps the direction `joint -> child` within a range of angles measured
-    /// counterclockwise from the direction `referenceFrom -> referenceTo`.
+    /// Limits how far a chain of three particles may bend at its middle one.
+    ///
+    /// The bend is the angle of `joint -> child` measured counterclockwise from
+    /// `parent -> joint`, so 0 is a straight line.
     public struct AngleLimit: Sendable {
-        public let referenceFrom: Int
-        public let referenceTo: Int
+        public let parent: Int
         public let joint: Int
         public let child: Int
         public var range: ClosedRange<CGFloat>
 
-        public init(reference: (from: Int, to: Int), joint: Int, child: Int, range: ClosedRange<CGFloat>) {
-            self.referenceFrom = reference.from
-            self.referenceTo = reference.to
+        public init(parent: Int, joint: Int, child: Int, range: ClosedRange<CGFloat>) {
+            self.parent = parent
             self.joint = joint
             self.child = child
             self.range = range
@@ -163,25 +163,45 @@ public struct VerletWorld: Sendable {
         particles[stick.b].position -= correction * (wb / total)
     }
 
+    /// Pushes an over-bent joint back into its range.
+    ///
+    /// All three particles move, each along the gradient of the bend angle and in
+    /// proportion to how light it is. Because the angle does not change when the three
+    /// are moved or rotated together, those corrections cancel out: the joint stop is a
+    /// purely internal force, and cannot push the body along or spin it up. (Moving the
+    /// child alone would, and a ragdoll lying against a wall would pump itself full of
+    /// energy and take off.)
     private mutating func solve(_ limit: AngleLimit) {
-        guard !particles[limit.child].pinned else { return }
-        let reference = particles[limit.referenceTo].position - particles[limit.referenceFrom].position
+        let parent = particles[limit.parent].position
         let joint = particles[limit.joint].position
-        let arm = particles[limit.child].position - joint
-        guard reference.length > 1e-6, arm.length > 1e-6 else { return }
+        let child = particles[limit.child].position
+        let upper = joint - parent
+        let lower = child - joint
+        let upperLength2 = upper.dot(upper)
+        let lowerLength2 = lower.dot(lower)
+        guard upperLength2 > 1e-9, lowerLength2 > 1e-9 else { return }
 
-        let angle = wrapAngle(arm.angle - reference.angle)
-        let allowed = clamp(angle, limit.range.lowerBound, limit.range.upperBound)
-        guard allowed != angle else { return }
+        let bend = wrapAngle(lower.angle - upper.angle)
+        let excess = bend - clamp(bend, limit.range.lowerBound, limit.range.upperBound)
+        guard excess != 0 else { return }
 
-        // Swing the limb back to its stop, and leave it moving with the joint rather
-        // than with whatever speed the correction implies. In a Verlet scheme a moved
-        // position is a velocity, so a limb held past its stop by the floor would
-        // otherwise be kicked every step, pumping energy in until the body takes off.
-        let jointVelocity = joint - particles[limit.joint].previous
-        let corrected = joint + arm.rotated(by: allowed - angle)
-        particles[limit.child].position = corrected
-        particles[limit.child].previous = corrected - jointVelocity
+        let parentGradient = upper.perpendicular / upperLength2
+        let childGradient = lower.perpendicular / lowerLength2
+        let jointGradient = -(parentGradient + childGradient)
+
+        let parentWeight = particles[limit.parent].pinned ? 0 : particles[limit.parent].inverseMass
+        let jointWeight = particles[limit.joint].pinned ? 0 : particles[limit.joint].inverseMass
+        let childWeight = particles[limit.child].pinned ? 0 : particles[limit.child].inverseMass
+        let denominator = parentWeight * parentGradient.dot(parentGradient)
+            + jointWeight * jointGradient.dot(jointGradient)
+            + childWeight * childGradient.dot(childGradient)
+        guard denominator > 1e-12 else { return }
+
+        // Slightly soft, so a limb eases into its stop instead of pinging off it.
+        let scale = -excess / denominator * 0.5
+        particles[limit.parent].position += parentGradient * (scale * parentWeight)
+        particles[limit.joint].position += jointGradient * (scale * jointWeight)
+        particles[limit.child].position += childGradient * (scale * childWeight)
     }
 
     private func clampedToBounds(_ point: CGPoint, radius: CGFloat) -> CGPoint {

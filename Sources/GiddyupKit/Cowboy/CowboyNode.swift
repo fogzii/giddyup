@@ -472,18 +472,19 @@ public final class CowboyNode: SKNode {
         }
     }
 
-    /// How far each joint may bend, as angles between neighbouring bones.
+    /// How far each joint may bend, in degrees, for a right-facing cowboy. Each bend is
+    /// measured at the middle point of the three, 0 being a straight line.
     private func jointLimits(for facing: Facing) -> [VerletWorld.AngleLimit] {
         typealias P = CowboyPoint
-        let limits: [(reference: (P, P), joint: P, child: P, range: ClosedRange<CGFloat>)] = [
-            ((.pelvis, .chest), .chest, .head, -50...40),
-            ((.chest, .elbowF), .elbowF, .handF, 0...150),
-            ((.chest, .elbowB), .elbowB, .handB, 0...150),
-            ((.elbowF, .handF), .handF, .handleEnd, 0...95),
-            ((.chest, .pelvis), .pelvis, .kneeF, -50...125),
-            ((.chest, .pelvis), .pelvis, .kneeB, -50...125),
-            ((.pelvis, .kneeF), .kneeF, .footF, -150...6),
-            ((.pelvis, .kneeB), .kneeB, .footB, -150...6),
+        let limits: [(parent: P, joint: P, child: P, range: ClosedRange<CGFloat>)] = [
+            (.pelvis, .chest, .head, -50...40),
+            (.chest, .elbowF, .handF, 0...150),
+            (.chest, .elbowB, .handB, 0...150),
+            (.elbowF, .handF, .handleEnd, 0...95),
+            (.chest, .pelvis, .kneeF, -50...125),
+            (.chest, .pelvis, .kneeB, -50...125),
+            (.pelvis, .kneeF, .footF, -150...6),
+            (.pelvis, .kneeB, .footB, -150...6),
         ]
         return limits.map { limit in
             let low = degrees(limit.range.lowerBound)
@@ -491,8 +492,7 @@ public final class CowboyNode: SKNode {
             // Facing left, every bend is mirrored.
             let range = facing == .right ? low...high : (-high)...(-low)
             return VerletWorld.AngleLimit(
-                reference: (limit.reference.0.rawValue, limit.reference.1.rawValue),
-                joint: limit.joint.rawValue, child: limit.child.rawValue, range: range
+                parent: limit.parent.rawValue, joint: limit.joint.rawValue, child: limit.child.rawValue, range: range
             )
         }
     }

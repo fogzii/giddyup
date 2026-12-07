@@ -20,6 +20,8 @@ public final class StageScene: SKScene {
     }
 
     public var onEvent: ((Event) -> Void)?
+    /// Called once per rendered frame, after the stage has been stepped.
+    public var onFrame: (() -> Void)?
 
     private let clawd: ClawdNode
     private let cowboy: CowboyNode
@@ -130,6 +132,9 @@ public final class StageScene: SKScene {
         cowboy.crack()
     }
 
+    /// Height of the floor above the bottom of the stage.
+    public var floorHeight: CGFloat { floorY }
+
     /// Centre of the cowboy's head, the natural place to grab him.
     public var cowboyHeadPosition: CGPoint { cowboy.points[CowboyPoint.head.rawValue] }
 
@@ -182,6 +187,7 @@ public final class StageScene: SKScene {
         lastUpdate = currentTime
         // After a stall (sleep, a long hitch) just resume rather than fast-forward.
         advance(by: CGFloat(clamp(elapsed, 0, 1.0 / 20.0)))
+        onFrame?()
     }
 
     /// Steps the simulation by `dt` seconds.
