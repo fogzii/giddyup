@@ -29,5 +29,10 @@ let package = Package(
             name: "GiddyupKitTests",
             dependencies: ["GiddyupKit"]
         ),
+        // Drives the real overlay window with real mouse events.
+        .testTarget(
+            name: "GiddyupAppTests",
+            dependencies: ["Giddyup", "GiddyupKit"]
+        ),
     ]
 )

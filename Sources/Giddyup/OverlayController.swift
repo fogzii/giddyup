@@ -7,8 +7,8 @@ import SpriteKit
 @MainActor
 final class OverlayController {
     let scene: StageScene
-    private let panel: OverlayPanel
-    private let view: StageView
+    let panel: OverlayPanel
+    let view: StageView
     private var screenObserver: NSObjectProtocol?
     private var layoutCheckCountdown = 0
 
@@ -72,12 +72,27 @@ final class OverlayController {
     /// Clicks fall through the overlay to whatever is underneath, except when the
     /// pointer is over something on stage that wants it.
     private func updateMousePassThrough() {
-        let inWindow = panel.convertPoint(fromScreen: NSEvent.mouseLocation)
-        let inScene = view.convert(view.convert(inWindow, from: nil), to: scene)
-        let wantsPointer = scene.wantsPointer(at: inScene)
+        let wantsPointer = wantsMouse(atScreenPoint: NSEvent.mouseLocation)
         if panel.ignoresMouseEvents == wantsPointer {
             panel.ignoresMouseEvents = !wantsPointer
         }
+    }
+
+    /// Whether a point on the screen is over something on stage that reacts to the mouse.
+    func wantsMouse(atScreenPoint point: CGPoint) -> Bool {
+        scene.wantsPointer(at: stagePoint(fromScreen: point))
+    }
+
+    /// Converts a point in screen coordinates to stage coordinates.
+    func stagePoint(fromScreen point: CGPoint) -> CGPoint {
+        let inWindow = panel.convertPoint(fromScreen: point)
+        return view.convert(view.convert(inWindow, from: nil), to: scene)
+    }
+
+    /// Converts a point in stage coordinates to screen coordinates.
+    func screenPoint(fromStage point: CGPoint) -> CGPoint {
+        let inWindow = view.convert(view.convert(point, from: scene), to: nil)
+        return panel.convertPoint(toScreen: inWindow)
     }
 
     private func relayout() {

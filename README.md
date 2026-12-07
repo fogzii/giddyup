@@ -113,8 +113,12 @@ Scripts/test
 
 The suite drives the stage end to end: clicks crack the whip exactly once, the whip lands on
 Clawd however far away it is, and a dropped or thrown cowboy always falls, stays down, and
-gets back up. With full Xcode installed plain `swift test` works too; the script exists
-because the Command Line Tools need to be told where Swift Testing lives.
+gets back up. A second set of tests opens the real overlay window and sends it real mouse
+events, to check that a click on the cowboy's spot on the screen reaches him and that
+everything else stays click-through.
+
+With full Xcode installed plain `swift test` works too; the script exists because the
+Command Line Tools need to be told where Swift Testing lives.
 
 ## Credits
 
