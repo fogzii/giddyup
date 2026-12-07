@@ -9,6 +9,8 @@ import SpriteKit
 public final class AgentNode: SKNode {
     private static let sprintDuration: CGFloat = 2.4
     private static let edgeMargin: CGFloat = 64
+    /// How high repeated whipping can keep it in the air, in jump heights.
+    private static let juggleCeiling: CGFloat = 1.6
 
     // MARK: Events
 
@@ -110,10 +112,20 @@ public final class AgentNode: SKNode {
         // Cornered against a screen edge, the only way out is back past the cowboy.
         if direction > 0, x >= range.upperBound - 4 { direction = -1 }
         if direction < 0, x <= range.lowerBound + 4 { direction = 1 }
-        activity = .airborne(velocity: rig.traits.jumpSpeed, direction: direction)
+        activity = .airborne(velocity: launchSpeed, direction: direction)
         look.gaze = direction
         squash = 0.7
         squashVelocity = 0
+    }
+
+    /// How hard the whip sends it upward. From the floor that is a full jump. Caught
+    /// again in mid-air it is popped back up, but only to a ceiling a little above a
+    /// single jump, so a flurry juggles it rather than sending it into orbit.
+    private var launchSpeed: CGFloat {
+        let traits = rig.traits
+        let jumpHeight = traits.jumpSpeed * traits.jumpSpeed / (2 * traits.gravity)
+        let headroom = max(jumpHeight * Self.juggleCeiling - look.hop, 0)
+        return min(traits.jumpSpeed, sqrt(2 * traits.gravity * headroom))
     }
 
     /// Sends the agent off stage. It shrinks away; remove it once `isGone`.

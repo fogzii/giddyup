@@ -6,8 +6,9 @@ import Foundation
 //   swift run Storyboard <scenario> [outDir]   contact sheet and GIF of one scenario
 //   swift run Storyboard all [outDir]          everything
 //
-// Scenarios: crack, long-crack, drag, walk, posse. For a single scenario, `--from <seconds>`
-// and `--stride <frames>` override which stretch is captured and how densely.
+// Scenarios: crack, long-crack, drag, walk, posse, flurry, pile-up. For a single
+// scenario, `--from <seconds>` and `--stride <frames>` override which stretch is
+// captured and how densely.
 
 var arguments = Array(CommandLine.arguments.dropFirst())
 

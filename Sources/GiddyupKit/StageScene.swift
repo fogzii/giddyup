@@ -49,6 +49,8 @@ public final class StageScene: SKScene {
     private var press: Press?
     /// How far the pointer may wander during a press and still count as a click.
     private static let clickSlop: CGFloat = 5
+    /// A gap between frames longer than this, in seconds, means the stage was not being shown.
+    private static let stallThreshold: TimeInterval = 0.5
     /// Where along the floor the opening cast stands, as fractions of the stage width.
     /// The cowboy takes 0.42.
     private static let openingMarks: [CGFloat] = [0.62, 0.22, 0.82, 0.08]
@@ -172,11 +174,14 @@ public final class StageScene: SKScene {
         }
         cowboy.onStrike = { [weak self] point in
             guard let self else { return }
-            effects.crack(at: point, away: point.x >= cowboyX ? 1 : -1, bounds: stageBounds)
+            effects.crack(at: point, from: cowboyX, bounds: stageBounds)
             onEvent?(.crack(at: point))
             guard let victim, !victim.isLeaving else { return }
 
             victim.whip(from: cowboyX)
+            onEvent?(.yelp(victim.kind))
+            // In a flurry he cracks faster than he can talk, so not every crack gets a line.
+            guard effects.canSay else { return }
             // The taunt lands a beat after the crack, once the sign has had its moment.
             effects.say(
                 taunts.next(for: victim.kind),
@@ -186,7 +191,6 @@ public final class StageScene: SKScene {
                 },
                 facing: cowboy.facing, bounds: stageBounds, delay: 0.3
             )
-            onEvent?(.yelp(victim.kind))
         }
         cowboy.onLanding = { [weak self] point, speed in
             guard let self else { return }
@@ -213,7 +217,9 @@ public final class StageScene: SKScene {
 
     // MARK: - Commands and queries
 
-    /// Cracks the whip at one of the agents. Queued if the cowboy is busy being thrown around.
+    /// Cracks the whip at one of the agents. Calls stack up: ask three times and he
+    /// cracks it three times, back to back, choosing a victim for each. Any asked for
+    /// while he is being thrown around wait until he is back on his feet.
     public func crackWhip() {
         cowboy.crack()
     }
@@ -273,7 +279,14 @@ public final class StageScene: SKScene {
     override public func update(_ currentTime: TimeInterval) {
         let elapsed = lastUpdate.map { currentTime - $0 } ?? 0
         lastUpdate = currentTime
-        // After a stall (sleep, a long hitch) just resume rather than fast-forward.
+        // Frames stop coming while the display is asleep or the screen is locked. Cracks
+        // asked for in the dark (the microphone still hears "faster") are forgotten:
+        // nobody was watching, and a pile of them going off on wake-up would come out
+        // of nowhere.
+        if elapsed > Self.stallThreshold {
+            cowboy.forgetQueuedCracks()
+        }
+        // After a stall just resume rather than fast-forward.
         advance(by: CGFloat(clamp(elapsed, 0, 1.0 / 20.0)))
         onFrame?()
     }
@@ -297,6 +310,6 @@ public final class StageScene: SKScene {
         if victim == nil { victim = agents.first { !$0.isLeaving } }
 
         cowboy.update(dt: dt, aim: { aim })
-        effects.update()
+        effects.update(dt: dt)
     }
 }

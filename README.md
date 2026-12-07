@@ -10,6 +10,11 @@ picks one of them and cracks it: the victim yelps into the air and bolts, a comi
 
 ![The cowboy works his way round the agents](docs/posse.gif)
 
+Keep saying it and the cracks stack up. "Faster" nine times is three cracks, one straight
+after another with no pause to recover, so the yelps and the signs pile on top of each other.
+
+![Six cracks owed at once](docs/pile-up.gif)
+
 You can also pick the cowboy up. He goes limp, dangles from the pointer, and drops to the
 floor when you let go, then dusts himself off and gets back to work.
 
@@ -25,6 +30,9 @@ floor when you let go, then dusts himself off and gets back to work.
 - **Click the cowboy** to crack the whip. It reaches as far as it needs to.
 - **Voice activation**: say "faster, faster, faster" and he cracks it. Off until you turn
   it on, and recognised entirely on your Mac.
+- **Cracks stack.** Every three "faster"s is one crack, however many you string together,
+  and every click is one too. Ask faster than he can crack and he goes into a flurry, up to
+  a dozen deep, hitting a new victim every half second.
 - **Sound**: the whip, and an 8-bit yelp for each agent, all synthesised by the app. Yelps
   stack, so a flurry of cracks is a pile-up of yelps.
 - **Your own yelps**: give any agent a sound file of your choosing instead.
@@ -62,6 +70,12 @@ The first time you turn it on, macOS asks for the microphone and for speech reco
 Speech is recognised on-device only (the app refuses to fall back to a server), using whichever
 English speech model your Mac has installed. Nothing is recorded or stored. If no model is
 installed, turning on Dictation in System Settings makes macOS download one.
+
+It counts as you speak, so in a long run of "faster"s the whip cracks on every third one
+rather than waiting for you to finish. How well it keeps count depends on how well the
+speech model follows you: said clearly, nine is reliably three, while gabbled as fast as
+you can, a word or two may be lost. Anything said while the display is asleep or the screen
+is locked is ignored.
 
 ## How it is put together
 
@@ -106,10 +120,18 @@ simulation the instant it lands.
 
 **The trigger phrase is harder than it sounds.** A speech recogniser sends a running guess
 while you talk, which is immediate but jumpy, and then a settled transcript a couple of
-seconds after you stop, which often spells a hurried "faster" as "fast". The detector fires
-at once if the running guess contains "faster" three times, and otherwise lets the settled
-transcript rescue one crack by counting "fast" too. Its tests are recordings of what the real
-recogniser said.
+seconds after you stop. Neither hears a hurried "faster" cleanly: it comes out as "faster",
+as "fast", or most often as "fast faster", the start of the word written down and then the
+whole word again. So nine spoken words can arrive as eighteen. The detector counts sayings
+rather than words: a "fast" directly before a "faster" is the same saying, any other "fast"
+is a saying of its own, and a "fast" at the very end of a running guess is left until the
+recogniser has heard what follows. It fires on the running guess and then checks the settled
+transcript for any it missed. Its tests are recordings of what the real recogniser said.
+
+**A flurry is one crack cut short.** If another crack is owed when the lash lands, the cowboy
+skips the recovery and goes straight from the follow-through back into the windup, so cracks
+land half a second apart instead of a full second. An agent caught in mid-air is popped back
+up, to a ceiling, and he only starts a new taunt once the last has been up long enough to read.
 
 **The stage is headless.** `StageScene` knows nothing about windows or audio. The app, the
 storyboard tool and the tests all drive it the same way: pointer input in, time stepped
@@ -119,7 +141,8 @@ forward, events out. Sound is just a listener on those events.
 
 ```sh
 swift run Storyboard all out       # everything, into ./out
-swift run Storyboard posse out     # one scenario: crack, long-crack, drag, walk, posse
+swift run Storyboard posse out     # one scenario: crack, long-crack, drag, walk, posse,
+                                   #   flurry, pile-up
 swift run Storyboard art out       # character sheets, rebuilt from their parts
 ```
 
@@ -135,8 +158,8 @@ Scripts/test
 ```
 
 The suite drives the stage end to end: clicks crack the whip exactly once, the whip lands on
-its target however far away it is, every agent gets a turn, and a dropped or thrown cowboy
-always falls, stays down, and gets back up. A second set of tests opens the real overlay
+its target however far away it is, every agent gets a turn, cracks asked for together all
+land back to back, and a dropped or thrown cowboy always falls, stays down, and gets back up. A second set of tests opens the real overlay
 window and sends it real mouse events, and exercises the menu, the saved settings and custom
 yelp files against a throwaway settings store.
 
@@ -144,7 +167,8 @@ With full Xcode installed plain `swift test` works too; the script exists becaus
 Command Line Tools need to be told where Swift Testing lives.
 
 If voice activation misbehaves, launch with `GIDDYUP_LOG_TRANSCRIPTS=1` to write what the
-recogniser hears to the system log (subsystem `app.giddyup.Giddyup`).
+recogniser hears to the system log (subsystem `app.giddyup.Giddyup`). Each phrase it picks
+out and each crack of the whip is logged there regardless.
 
 ## Credits
 

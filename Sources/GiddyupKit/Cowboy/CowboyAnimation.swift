@@ -48,13 +48,18 @@ enum CowboyAnimation {
     }
 
     /// The pose `elapsed` seconds into a whip crack.
-    static func crack(at elapsed: CGFloat, idle: CowboyPose) -> CowboyPose {
+    ///
+    /// - Parameters:
+    ///   - start: The pose he was in when the crack began. Usually standing idle, but
+    ///     in a flurry it is the tail end of the crack before.
+    ///   - idle: The pose to come back to rest in.
+    static func crack(at elapsed: CGFloat, from start: CowboyPose, idle: CowboyPose) -> CowboyPose {
         let windupEnd = CrackTiming.windup
         let strikeEnd = CrackTiming.impact
         let holdEnd = CrackTiming.release
 
         if elapsed < windupEnd {
-            return idle.blended(to: windup, Ease.outCubic(elapsed / windupEnd))
+            return start.blended(to: windup, Ease.outCubic(elapsed / windupEnd))
         }
         if elapsed < strikeEnd {
             let progress = (elapsed - windupEnd) / CrackTiming.strike

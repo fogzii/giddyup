@@ -1,6 +1,7 @@
 import AppKit
 import AVFoundation
 import GiddyupKit
+import OSLog
 import UniformTypeIdentifiers
 
 /// Ties the app together: the stage, its sound, voice activation, the saved settings
@@ -17,6 +18,8 @@ final class AppController: StatusMenuModel {
     /// start is explained to them. Failures at launch are only shown in the menu.
     private var explainsVoiceFailure = false
 
+    private static let log = Logger(subsystem: "app.giddyup.Giddyup", category: "stage")
+
     /// - Parameters:
     ///   - settings: Where choices are saved.
     ///   - yelps: Where custom yelp sounds are kept.
@@ -32,6 +35,8 @@ final class AppController: StatusMenuModel {
 
         overlay.scene.onEvent = { [weak self] event in
             self?.sound.handle(event)
+            // One line per crack, so that "did he crack it?" can be answered from the log.
+            if case .crack = event { Self.log.notice("whip cracked") }
         }
         voice.onTrigger = { [weak self] in
             self?.overlay.scene.crackWhip()

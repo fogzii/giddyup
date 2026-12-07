@@ -238,6 +238,34 @@ private func sameFile(_ a: URL?, _ b: URL?) -> Bool {
         for _ in 0..<120 { app.overlay.scene.advance(by: 1.0 / 60.0) }
         #expect(cracks == 1)
     }
+
+    @Test func threePhrasesHeardInARowAreThreeCracksAndThreeYelpsAtOnce() throws {
+        // "Faster" nine times over: the voice trigger reports the phrase three times
+        // in quick succession. Each must get its own crack, and with a yelp longer than
+        // the gap between them, all three yelps end up sounding together.
+        let sandbox = try Sandbox()
+        defer { sandbox.cleanUp() }
+        let app = try sandbox.launch()
+        defer { app.overlay.panel.close() }
+        app.overlay.view.isPaused = true
+
+        let longYelp = sandbox.folder.appendingPathComponent("long.wav")
+        let samples = [Float](repeating: 0.1, count: Int(4 * SoundSynth.sampleRate))
+        try Waveform(samples: samples, sampleRate: SoundSynth.sampleRate).wavData().write(to: longYelp)
+        try app.setCustomYelp(from: longYelp, for: .claude)
+
+        var cracks = 0
+        let playSound = app.overlay.scene.onEvent
+        app.overlay.scene.onEvent = { event in
+            playSound?(event)
+            if case .crack = event { cracks += 1 }
+        }
+        for _ in 0..<3 { app.voice.onTrigger?() }
+        // Two seconds: time for three cracks back to back, but not for three one at a time.
+        for _ in 0..<120 { app.overlay.scene.advance(by: 1.0 / 60.0) }
+        #expect(cracks == 3)
+        #expect(app.sound.yelpsPlaying(for: .claude) == 3)
+    }
 }
 
 @MainActor

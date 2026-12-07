@@ -28,7 +28,7 @@ struct Scenario {
         now <= time && time < now + 1 / OffscreenStage.frameRate
     }
 
-    static let all: [Scenario] = [crack, longCrack, drag, walk, posse]
+    static let all: [Scenario] = [crack, longCrack, drag, walk, posse, flurry, pileUp]
 
     /// A click on the cowboy with Clawd a short way off.
     static let crack = Scenario(
@@ -81,6 +81,28 @@ struct Scenario {
     ) { scene, now in
         for time in [0.7, 2.6, 4.5, 6.4] where at(time, now) {
             scene.crackWhip()
+        }
+    }
+
+    /// Nine "faster"s in a row: three cracks asked for faster than he can finish one,
+    /// with the whole cast to go round.
+    static let flurry = Scenario(
+        name: "flurry", size: CGSize(width: 1100, height: 400), floorY: 36,
+        duration: 4.2, captureFrom: 0.3, sheetStride: 6, sheetColumns: 6,
+        agents: AgentKind.allCases
+    ) { scene, now in
+        for time in [0.5, 1.2, 1.9] where at(time, now) {
+            scene.crackWhip()
+        }
+    }
+
+    /// Six cracks owed all at once, and only Clawd on stage to take them.
+    static let pileUp = Scenario(
+        name: "pile-up", size: CGSize(width: 900, height: 420), floorY: 36,
+        duration: 5.6, captureFrom: 0.3, sheetStride: 6, sheetColumns: 6
+    ) { scene, now in
+        if at(0.5, now) {
+            for _ in 0..<6 { scene.crackWhip() }
         }
     }
 

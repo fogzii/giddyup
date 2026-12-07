@@ -1,4 +1,5 @@
 import CoreGraphics
+import Foundation
 import Testing
 @testable import GiddyupKit
 
@@ -161,6 +162,148 @@ import Testing
         #expect(cracks == 0)
         run(scene, for: 6)
         #expect(cracks == 1)
+    }
+
+    // MARK: - Cracks that stack up
+
+    /// Runs the scene and reports when, in seconds from now, each crack landed and how
+    /// high off the floor it landed.
+    private func cracks(in scene: StageScene, over seconds: CGFloat, each: (CGFloat) -> Void = { _ in }) -> [(time: CGFloat, height: CGFloat)] {
+        var landed: [(time: CGFloat, height: CGFloat)] = []
+        var now: CGFloat = 0
+        scene.onEvent = { event in
+            if case .crack(let point) = event { landed.append((now, point.y - Self.floorY)) }
+        }
+        run(scene, for: seconds) { time in
+            now = time
+            each(time)
+        }
+        return landed
+    }
+
+    @Test func cracksAskedForTogetherAllHappenBackToBack() throws {
+        let scene = try makeScene()
+        run(scene, for: 0.3)
+        for _ in 0..<3 { scene.crackWhip() }
+        let landed = cracks(in: scene, over: 3)
+        #expect(landed.count == 3)
+        // He does not stop to recover in between: each lands as soon as the whip can
+        // be brought round again, which is well inside the time one crack takes alone.
+        for index in landed.indices.dropFirst() {
+            let gap = landed[index].time - landed[index - 1].time
+            #expect(gap < CrackTiming.total * 0.6, "crack \(index + 1) came \(gap)s after the one before")
+            #expect(gap > CrackTiming.impact * 0.9)
+        }
+    }
+
+    @Test func aCrackAskedForMidCrackCutsTheRecoveryShort() throws {
+        let scene = try makeScene()
+        run(scene, for: 0.3)
+        scene.crackWhip()
+        // The second is asked for while the first is still on its way down.
+        let landed = cracks(in: scene, over: 3) { time in
+            if abs(time - 0.2) < Self.frame / 2 { scene.crackWhip() }
+        }
+        #expect(landed.count == 2)
+        #expect(landed[1].time - landed[0].time < CrackTiming.total * 0.6)
+    }
+
+    @Test func cracksAskedForInAStreamKeepPaceWithIt() throws {
+        // Nine "faster"s said briskly are a crack every 0.8 seconds or so. He must keep
+        // up rather than fall behind and bunch them at the end.
+        let scene = try makeScene()
+        run(scene, for: 0.3)
+        let asked: [CGFloat] = [0, 0.8, 1.6, 2.4, 3.2]
+        let landed = cracks(in: scene, over: 5) { time in
+            if asked.contains(where: { abs($0 - time) < Self.frame / 2 }) { scene.crackWhip() }
+        }
+        #expect(landed.count == asked.count)
+        for (request, crack) in zip(asked, landed) {
+            #expect(crack.time - request < CrackTiming.impact + 0.25, "asked at \(request), landed at \(crack.time)")
+        }
+    }
+
+    @Test func aBigPileOfCracksIsWorkedThroughInFull() throws {
+        let scene = try makeScene()
+        run(scene, for: 0.3)
+        for _ in 0..<9 { scene.crackWhip() }
+        var yelps = 0
+        let landed = cracks(in: scene, over: 8)
+        scene.onEvent = { event in
+            if case .yelp = event { yelps += 1 }
+        }
+        #expect(landed.count == 9)
+        // And then he is done: nothing more once the pile is cleared.
+        run(scene, for: 3)
+        #expect(yelps == 0)
+        #expect(scene.isCowboyStanding)
+    }
+
+    @Test func thePileHasALimit() throws {
+        let scene = try makeScene()
+        run(scene, for: 0.3)
+        for _ in 0..<40 { scene.crackWhip() }
+        #expect(cracks(in: scene, over: 30).count == CowboyNode.maxQueuedCracks)
+    }
+
+    @Test func cracksAskedForWhileTheStageIsDarkAreForgotten() throws {
+        // Driven by frame timestamps this time, the way the app's view drives it.
+        let scene = try makeScene()
+        var cracks = 0
+        scene.onEvent = { event in
+            if case .crack = event { cracks += 1 }
+        }
+        var clock: TimeInterval = 100
+        func show(for seconds: TimeInterval) {
+            let end = clock + seconds
+            while clock < end {
+                scene.update(clock)
+                clock += 1.0 / 60.0
+            }
+        }
+        show(for: 0.3)
+
+        // The display sleeps for ten minutes. Someone keeps saying "faster".
+        for _ in 0..<5 { scene.crackWhip() }
+        clock += 600
+        show(for: 4)
+        #expect(cracks == 0)
+
+        // Once it is back, he does as he is told again.
+        for _ in 0..<2 { scene.crackWhip() }
+        show(for: 3)
+        #expect(cracks == 2)
+    }
+
+    @Test func aVictimWhippedInMidAirIsJuggledNotLaunched() throws {
+        // The Gemini star hangs in the air the longest, so a flurry catches it before
+        // it has come down. However long that goes on, it must not climb away.
+        let scene = try makeWideScene(agents: [.gemini])
+        run(scene, for: 0.3)
+        scene.crackWhip()
+        let single = try #require(cracks(in: scene, over: 3).first)
+
+        for _ in 0..<CowboyNode.maxQueuedCracks { scene.crackWhip() }
+        let landed = cracks(in: scene, over: 10)
+        #expect(landed.count == CowboyNode.maxQueuedCracks)
+        let highest = try #require(landed.map(\.height).max())
+        // Caught in the air at least once, yet never more than a jump or so higher.
+        #expect(highest > single.height + 20)
+        #expect(highest < single.height + 180)
+    }
+
+    @Test func everyoneGetsATurnInAFlurryToo() throws {
+        let scene = try makeWideScene(agents: AgentKind.allCases, seed: 3)
+        run(scene, for: 0.3)
+        var yelped: [AgentKind] = []
+        scene.onEvent = { event in
+            if case .yelp(let kind) = event { yelped.append(kind) }
+        }
+        for _ in 0..<8 { scene.crackWhip() }
+        run(scene, for: 6)
+        #expect(yelped.count == 8)
+        #expect(Set(yelped.prefix(4)) == Set(AgentKind.allCases))
+        #expect(Set(yelped.suffix(4)) == Set(AgentKind.allCases))
     }
 
     @Test func charactersStayOnTheStage() throws {

@@ -21,6 +21,8 @@ public final class CowboyNode: SKNode {
     private static let edgeMargin: CGFloat = 62
     /// How long he keeps yelling after a crack.
     private static let yellDuration: CGFloat = 1.5
+    /// The most cracks he will owe at once. Asking again beyond this is ignored.
+    static let maxQueuedCracks = 12
 
     // MARK: Events
 
@@ -35,7 +37,8 @@ public final class CowboyNode: SKNode {
 
     private enum State {
         case standing
-        case cracking(elapsed: CGFloat, struck: Bool, lashStart: [CGPoint])
+        /// `startPose` and `lashStart` are how he and the lash were when it began.
+        case cracking(elapsed: CGFloat, struck: Bool, startPose: CowboyPose, lashStart: [CGPoint])
         case ragdoll(calm: CGFloat, age: CGFloat)
         case gettingUp(elapsed: CGFloat, from: CowboyPose, fromPelvis: CGPoint)
     }
@@ -215,9 +218,16 @@ public final class CowboyNode: SKNode {
 
     // MARK: - Commands
 
-    /// Asks for a whip crack. If he is busy, it is queued until he is back on his feet.
+    /// Asks for a whip crack. Requests stack up: each one gets its own crack, one
+    /// straight after another, and any made while he is off his feet wait until he is
+    /// back on them.
     public func crack() {
-        queuedCracks = min(queuedCracks + 1, 3)
+        queuedCracks = min(queuedCracks + 1, Self.maxQueuedCracks)
+    }
+
+    /// Drops any cracks that have been asked for but not yet begun.
+    public func forgetQueuedCracks() {
+        queuedCracks = 0
     }
 
     /// Whether a point (in parent coordinates) is on the cowboy.
@@ -286,21 +296,16 @@ public final class CowboyNode: SKNode {
         switch state {
         case .standing:
             if queuedCracks > 0 {
-                queuedCracks -= 1
-                onWindup?()
-                // Snap round to face whoever was just picked, however close they are.
-                turnToFace(aim(), deadZone: 0)
-                pinBody(to: skeleton.standing(idlePose, x: rootX, floorY: floorY, facing: facing))
-                beginCrack()
+                beginCrack(from: idlePose, aim: aim)
             } else {
                 turnToFace(aim(), deadZone: Self.turnDeadZone)
                 pinBody(to: skeleton.standing(idlePose, x: rootX, floorY: floorY, facing: facing))
             }
 
-        case .cracking(var elapsed, var struck, let lashStart):
+        case .cracking(var elapsed, var struck, let startPose, let lashStart):
             elapsed += dt
             let target = aim()
-            let pose = CowboyAnimation.crack(at: elapsed, idle: idlePose)
+            let pose = CowboyAnimation.crack(at: elapsed, from: startPose, idle: idlePose)
             pinBody(to: skeleton.standing(pose, x: rootX, floorY: floorY, facing: facing))
             if elapsed < CrackTiming.release {
                 steerLash(elapsed: elapsed, aim: target, from: lashStart)
@@ -311,7 +316,14 @@ public final class CowboyNode: SKNode {
                 struck = true
                 onStrike?(target)
             }
-            state = elapsed >= CrackTiming.total ? .standing : .cracking(elapsed: elapsed, struck: struck, lashStart: lashStart)
+            if elapsed >= CrackTiming.release, queuedCracks > 0 {
+                // Another is owed: no time to recover, straight back into the windup.
+                beginCrack(from: pose, aim: aim)
+            } else if elapsed >= CrackTiming.total {
+                state = .standing
+            } else {
+                state = .cracking(elapsed: elapsed, struck: struck, startPose: startPose, lashStart: lashStart)
+            }
 
         case .ragdoll:
             if var held = grab {
@@ -375,9 +387,15 @@ public final class CowboyNode: SKNode {
         }
     }
 
-    private func beginCrack() {
+    /// Starts on the next crack he owes, from whatever pose he is in.
+    private func beginCrack(from pose: CowboyPose, aim: () -> CGPoint) {
+        queuedCracks -= 1
+        onWindup?()
+        // Snap round to face whoever was just picked, however close they are.
+        turnToFace(aim(), deadZone: 0)
+        pinBody(to: skeleton.standing(pose, x: rootX, floorY: floorY, facing: facing))
         let lashStart = lashRange.map { world.particles[$0].position }
-        state = .cracking(elapsed: 0, struck: false, lashStart: lashStart)
+        state = .cracking(elapsed: 0, struck: false, startPose: pose, lashStart: lashStart)
         yellUntil = clock + CrackTiming.impact + Self.yellDuration
         setMood(.yell)
     }

@@ -21,6 +21,17 @@ import Testing
         return firedAt
     }
 
+    /// "faster" written `count` times over.
+    private func clean(_ count: Int) -> String {
+        Array(repeating: "faster", count: count).joined(separator: " ")
+    }
+
+    /// "fast faster" written `count` times over: how the recogniser tends to write a
+    /// run of "faster"s, each with its beginning written down separately.
+    private func doubled(_ count: Int) -> String {
+        Array(repeating: "fast faster", count: count).joined(separator: " ")
+    }
+
     // MARK: Recordings of the real recogniser (on-device, en-AU)
 
     @Test func clearlySpokenPhraseFiresAtOnceAndOnlyOnce() {
@@ -33,21 +44,61 @@ import Testing
         #expect(fired == [4])
     }
 
-    @Test func hurriedPhraseHeardAsFastFiresOnceItSettles() {
+    @Test func nineInARowFireThreeTimesWhileStillBeingSpoken() {
+        // Nine "faster"s at a brisk, steady pace, heard cleanly. Each new word shows up
+        // first as "fast", then as "faster".
+        var partials: [String] = []
+        for count in 1...9 {
+            if count > 1 { partials.append(clean(count - 1) + " fast") }
+            partials.append(clean(count))
+        }
+        var detector = makeDetector()
+        let fired = play(partials, settled: clean(9), into: &detector)
+        // On the third, sixth and ninth word, the moment each is heard.
+        #expect(fired == [4, 10, 16])
+    }
+
+    @Test func nineInARowStillCountAsNineWhenEveryWordIsWrittenTwice() {
+        // Nine again, each said separately. This time the recogniser wrote the start of
+        // nearly every word as a "fast" of its own, and kept changing its mind about
+        // the earlier ones: eighteen fast-ish words in the last guess, for nine spoken.
+        var partials = [
+            "Fast", "Faster", "Faster faster fast", "Fast faster fast", "Fast faster faster",
+            "Fast faster faster fast", "Fast faster faster faster",
+            "Fast faster faster faster fast faster fast", "Fast faster fast faster fast faster fast",
+            "Fast faster faster faster faster faster fast", "Fast faster faster faster faster",
+            "Fast faster faster faster faster faster fast faster fast",
+        ]
+        for count in 4...8 {
+            partials.append(doubled(count) + " fast")
+            partials.append(doubled(count + 1))
+        }
+        var detector = makeDetector()
+        let fired = play(
+            partials,
+            settled: "Faster faster faster faster fast faster fast faster fast faster fast faster fast faster",
+            into: &detector
+        )
+        #expect(fired.count == 3)
+        // All three while still speaking; the settled transcript agrees and adds nothing.
+        #expect(fired.allSatisfy { $0 < partials.count })
+    }
+
+    @Test func hurriedPhraseHeardAsFastStillFiresAsItIsSpoken() {
         // A person saying "faster, faster, faster" quickly. The word for word phrase
-        // never appears; only the settled transcript, read generously, has it.
+        // never appears, but with the doubles taken out three sayings do.
         var detector = makeDetector()
         let first = play(
             ["Faster", "Faster fast", "Fast fast", "Fast fast faster", "Fast fast faster fast", "Fast fast faster fast faster"],
             settled: "Fast fast faster fast faster", into: &detector
         )
-        #expect(first == [6])
+        #expect(first == [5])
 
         let second = play(
             ["Fast", "Faster", "Faster fast", "Faster fast", "Faster fast fast", "Faster fast fast faster"],
             settled: "Faster fast faster", into: &detector
         )
-        #expect(second == [6])
+        #expect(second == [5])
     }
 
     @Test func aWordWrittenTwiceInTheSettledTranscriptDoesNotFireAgain() {
@@ -61,14 +112,6 @@ import Testing
         #expect(fired == [2])
     }
 
-    @Test func aGenerousReadingRescuesOnePhraseAtMost() {
-        // Never clear enough to fire while spoken, and the settled transcript is all
-        // near-misses with one word doubled. That is one phrase, not two.
-        var detector = makeDetector()
-        let fired = play(["Fast", "Fast fast"], settled: "Fast fast fast fast fast fast", into: &detector)
-        #expect(fired == [2])
-    }
-
     @Test func twoFastersNeverFireDespiteStrayWordsInTheGuesses() {
         // Said: "faster, faster". The running guesses briefly held four fast-ish words.
         var detector = makeDetector()
@@ -79,7 +122,8 @@ import Testing
         #expect(fired.isEmpty)
     }
 
-    @Test func sixInOneBreathFireTwice() {
+    @Test func aPhraseTheRunningGuessesMissedIsCaughtOnceSettled() {
+        // Six in one breath. The running guesses only ever got as far as five.
         var detector = makeDetector()
         let fired = play(
             [
@@ -88,12 +132,38 @@ import Testing
             ],
             settled: "Faster faster faster faster faster faster", into: &detector
         )
-        #expect(fired == [3, 4])
+        #expect(fired == [0, 4])
+    }
+
+    @Test func gabbledTooFastToFollowItCountsShortRatherThanOver() {
+        // Nine, at about seven a second: faster than anyone can speak, and faster than
+        // the recogniser can follow. It made out seven of them.
+        var detector = makeDetector()
+        let fired = play(
+            [
+                "Faster", "Faster fast faster fast faster", "Faster fast faster fast faster fast",
+                "Fast fast faster fast faster fast faster", "Fast fast faster fast faster fast faster fast",
+                "Fast fast faster fast faster fast faster fast faster",
+                "Fast fast faster fast faster fast faster fast faster fast",
+                "Fast fast faster fast faster fast faster fast faster fast faster",
+                "Fast fast faster fast faster fast faster fast faster fast faster fast",
+                "Fast fast faster fast faster fast faster fast faster faster faster fast",
+                "Fast fast faster fast faster fast faster fast faster faster faster",
+            ],
+            settled: "Fast fast faster fast faster fast faster fast faster faster faster", into: &detector
+        )
+        #expect(fired.count == 2)
+    }
+
+    @Test func phraseInsideASentenceCounts() {
+        // Said: "come on, faster! faster! I said faster!"
+        var detector = makeDetector()
+        #expect(detector.hear(settled: "Come on faster fast faster faster") == 1)
     }
 
     @Test func oneUtteranceStraightAfterAnotherIsCountedFromScratch() {
         // The regression that made it go deaf: each new utterance must not inherit the
-        // word count of the one before.
+        // count of the one before.
         var detector = makeDetector()
         _ = play(["Faster", "Faster fast", "Faster fast fast faster"], settled: "Faster fast faster", into: &detector)
         let next = play(
@@ -121,10 +191,41 @@ import Testing
         #expect(fired == [0])
     }
 
-    @Test func nearMissesOnlyCountOnceSettled() {
+    @Test func aGuessRewrittenWithoutItsDoublesIsNotANewUtterance() {
+        // Six written words become three, which must not be mistaken for the guess
+        // starting over: it is the same three sayings, written more tidily.
+        var detector = makeDetector()
+        let fired = play([doubled(3), clean(3)], settled: clean(3), into: &detector)
+        #expect(fired == [0])
+    }
+
+    @Test func theStartOfAWordWrittenAheadOfItIsNotASecondSaying() {
+        let detector = makeDetector()
+        #expect(detector.spokenWords(in: "fast faster", stillSpeaking: false) == [true])
+        #expect(detector.spokenWords(in: "fast fast faster", stillSpeaking: false) == [true, true])
+        #expect(detector.spokenWords(in: "go fast faster now", stillSpeaking: false) == [false, true, false])
+    }
+
+    @Test func aNearMissAtTheEndOfARunningGuessWaitsForWhatFollows() {
+        var detector = makeDetector()
+        #expect(detector.spokenWords(in: "faster fast", stillSpeaking: true) == [true])
+        #expect(detector.spokenWords(in: "faster fast", stillSpeaking: false) == [true, true])
+
+        // Two heard and a third begun: not yet. Once the guess moves on, it counts.
+        #expect(detector.hear(partial: "fast fast fast") == 0)
+        #expect(detector.hear(partial: "fast fast fast go") == 1)
+    }
+
+    @Test func nearMissesCountOnceSettled() {
         var detector = makeDetector()
         #expect(detector.hear(partial: "fast fast fast") == 0)
         #expect(detector.hear(settled: "fast fast fast") == 1)
+    }
+
+    @Test func onlyANearMissTheWordBeginsWithIsTakenForItsStart() {
+        // "Pasta" is a mishearing of the whole word, not the start of it.
+        var detector = RepeatedWordDetector(word: "faster", nearMisses: ["pasta"])
+        #expect(detector.hear(settled: "pasta faster faster") == 1)
     }
 
     @Test func otherSpeechIsIgnored() {
@@ -134,6 +235,7 @@ import Testing
             settled: "Howdy partner the weather is mighty fine today", into: &detector
         )
         #expect(fired.isEmpty)
+        #expect(detector.hear(settled: "This laptop is fast the build is slow") == 0)
     }
 
     @Test func punctuationAndCaseAreIgnored() {
@@ -161,14 +263,13 @@ import Testing
 
     @Test func phraseCounting() {
         func phrases(_ text: String) -> Int {
-            RepeatedWordDetector.phrases(
-                in: RepeatedWordDetector.words(in: text), accepting: ["x"], repetitions: 3, maxSpan: 4
-            )
+            RepeatedWordDetector.phrases(in: text.split(separator: " ").map { $0 == "x" }, repetitions: 3, maxSpan: 4)
         }
         #expect(phrases("x x") == 0)
         #expect(phrases("x x x") == 1)
         #expect(phrases("x x x x x") == 1)
         #expect(phrases("x x x x x x") == 2)
+        #expect(phrases("x x x x x x x x x") == 3)
         #expect(phrases("x a x a x") == 1)       // first to last is exactly four words
         #expect(phrases("x a a x a x") == 0)     // five: too spread out
         #expect(phrases("x a a a a x x x") == 1) // the stray first one is skipped
